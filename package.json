@@ -1,0 +1,35 @@
+{
+  "name": "appcenar-api",
+  "version": "1.0.0",
+  "description": "REST API for the AppCenar ordering platform",
+  "main": "src/app.js",
+  "scripts": {
+    "check:models": "node scripts/check-models.js",
+    "check:database:dev": "cross-env NODE_ENV=development node scripts/check-database.js",
+    "check:database:qa": "cross-env NODE_ENV=qa node scripts/check-database.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andujarsky-lang/appcenar-api.git"
+  },
+  "keywords": [
+    "express",
+    "mongodb",
+    "mongoose",
+    "rest-api"
+  ],
+  "author": "AppCenar Team",
+  "license": "MIT",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/andujarsky-lang/appcenar-api/issues"
+  },
+  "homepage": "https://github.com/andujarsky-lang/appcenar-api#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "mongoose": "^9.13.0"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0"
+  }
+}

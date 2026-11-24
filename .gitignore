@@ -1,0 +1,19 @@
+node_modules/
+
+# Environment files contain credentials.
+.env
+.env.*
+!.env.example
+!.env.development.example
+!.env.qa.example
+
+# Runtime files
+logs/
+uploads/
+coverage/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
