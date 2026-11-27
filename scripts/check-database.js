@@ -7,10 +7,11 @@ const config = require('../src/config/environment');
 const checkDatabase = async () => {
   try {
     const connection = await connectDatabase();
+    const pingResult = await connection.db.admin().ping();
 
     console.log(`Environment: ${config.environment}`);
     console.log(`Database: ${connection.name}`);
-    console.log('MongoDB connection successful.');
+    console.log(`MongoDB ping: ${pingResult.ok === 1 ? 'successful' : 'failed'}`);
   } finally {
     await disconnectDatabase();
   }

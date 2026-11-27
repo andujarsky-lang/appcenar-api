@@ -6,7 +6,9 @@
   "scripts": {
     "check:models": "node scripts/check-models.js",
     "check:database:dev": "cross-env NODE_ENV=development node scripts/check-database.js",
-    "check:database:qa": "cross-env NODE_ENV=qa node scripts/check-database.js"
+    "check:database:qa": "cross-env NODE_ENV=qa node scripts/check-database.js",
+    "initialize:database:dev": "cross-env NODE_ENV=development node scripts/initialize-database.js",
+    "initialize:database:qa": "cross-env NODE_ENV=qa node scripts/initialize-database.js"
   },
   "repository": {
     "type": "git",
