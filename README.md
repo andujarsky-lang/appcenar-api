@@ -1,0 +1,78 @@
+# AppCenar API
+
+REST API for AppCenar, built with Express, Mongoose, and MongoDB Atlas.
+
+## Requirements
+
+- Node.js 20 or newer.
+- Access to the AppCenar MongoDB Atlas project.
+- SMTP credentials for account activation emails.
+
+## Local setup
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Copy the environment template:
+
+   ```text
+   .env.development.example -> .env.development
+   ```
+
+3. Replace every placeholder. Real `.env` files are ignored by Git and must
+   never be shared or committed.
+
+4. Initialize development data if needed:
+
+   ```bash
+   npm run initialize:database:dev
+   npm run indexes:dev
+   npm run seed:dev
+   ```
+
+5. Start the API:
+
+   ```bash
+   npm run dev
+   ```
+
+The default local URLs are:
+
+```text
+API:         http://localhost:3000/api
+Health:      http://localhost:3000/api/health
+Swagger UI:  http://localhost:3000/api-docs
+OpenAPI JSON http://localhost:3000/api-docs.json
+```
+
+## Registration and activation
+
+The API supports:
+
+- `POST /api/auth/register-client` for `Client`.
+- `POST /api/auth/register-delivery` for `Delivery`.
+- `POST /api/auth/register-commerce` for `Commerce`.
+- `POST /api/auth/confirm-email` for one-time email activation.
+
+Registration requests use `multipart/form-data`. The complete fields and
+responses are documented in Swagger.
+
+Passwords are stored as bcrypt hashes. Activation tokens are emailed to the
+user, while only SHA-256 token hashes are persisted. Commerce registration
+creates the `User` and `Commerce` documents in one database transaction.
+
+## Verification
+
+```bash
+npm test
+npm run check:models
+npm run check:database:dev
+npm run check:database:qa
+npm audit
+```
+
+See [`docs/database.md`](docs/database.md) for database initialization,
+indexes, and seed commands.

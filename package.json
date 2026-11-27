@@ -2,8 +2,12 @@
   "name": "appcenar-api",
   "version": "1.0.0",
   "description": "REST API for the AppCenar ordering platform",
-  "main": "src/app.js",
+  "main": "src/server.js",
   "scripts": {
+    "start": "cross-env NODE_ENV=development node src/server.js",
+    "dev": "cross-env NODE_ENV=development node --watch src/server.js",
+    "start:qa": "cross-env NODE_ENV=qa node src/server.js",
+    "test": "cross-env NODE_ENV=test MONGODB_URI=mongodb://127.0.0.1:27017/appcenar_test MONGODB_DB_NAME=appcenar_test API_BASE_URL=http://localhost:3000 CORS_ORIGINS=http://localhost:5173 JWT_SECRET=appcenar-test-only-jwt-secret-123456789 node --test",
     "check:models": "node scripts/check-models.js",
     "check:database:dev": "cross-env NODE_ENV=development node scripts/check-database.js",
     "check:database:qa": "cross-env NODE_ENV=qa node scripts/check-database.js",
@@ -29,16 +33,30 @@
   "author": "AppCenar Team",
   "license": "MIT",
   "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
   "bugs": {
     "url": "https://github.com/andujarsky-lang/appcenar-api/issues"
   },
   "homepage": "https://github.com/andujarsky-lang/appcenar-api#readme",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
-    "mongoose": "^9.13.0"
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "express-validator": "^7.3.2",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.1",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
-    "cross-env": "^10.1.0"
+    "cross-env": "^10.1.0",
+    "supertest": "^7.3.2"
   }
 }
