@@ -1,0 +1,159 @@
+const express = require('express');
+const { rateLimit } = require('express-rate-limit');
+const config = require('../config/environment');
+const { uploader } = require('../config/upload');
+const controller = require('../controllers/auth.controller');
+const validateImage = require('../middlewares/validateImage');
+const validate = require('../middlewares/validate');
+const validators = require('../validators/auth.validators');
+
+const router = express.Router();
+const registrationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: () => config.environment === 'test',
+  handler: (request, response) => {
+    response.status(429).json({
+      status: 429,
+      message: 'Too many registration attempts. Please try again later.',
+    });
+  },
+});
+
+/**
+ * @openapi
+ * /api/auth/register-client:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Register a Client
+ *     description: Creates an inactive account and sends a one-time activation link.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             $ref: '#/components/schemas/UserRegistration'
+ *     responses:
+ *       201:
+ *         description: Account created and activation email sent.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       409:
+ *         description: Email or user name already exists.
+ *       429:
+ *         description: Too many registration attempts.
+ *       502:
+ *         description: Activation email could not be sent.
+ */
+router.post(
+  '/register-client',
+  registrationLimiter,
+  uploader('users').single('profileImage'),
+  validateImage,
+  validators.registerUser,
+  validate,
+  controller.registerClient,
+);
+
+/**
+ * @openapi
+ * /api/auth/register-delivery:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Register a Delivery
+ *     description: Creates an inactive, available delivery and sends a one-time activation link.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             $ref: '#/components/schemas/UserRegistration'
+ *     responses:
+ *       201:
+ *         description: Account created and activation email sent.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       409:
+ *         description: Email or user name already exists.
+ *       429:
+ *         description: Too many registration attempts.
+ *       502:
+ *         description: Activation email could not be sent.
+ */
+router.post(
+  '/register-delivery',
+  registrationLimiter,
+  uploader('users').single('profileImage'),
+  validateImage,
+  validators.registerUser,
+  validate,
+  controller.registerDelivery,
+);
+
+/**
+ * @openapi
+ * /api/auth/register-commerce:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Register a Commerce
+ *     description: Atomically creates an inactive user and its commerce, then sends an activation link.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             $ref: '#/components/schemas/CommerceRegistration'
+ *     responses:
+ *       201:
+ *         description: Commerce created and activation email sent.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       409:
+ *         description: Email or user name already exists.
+ *       429:
+ *         description: Too many registration attempts.
+ *       502:
+ *         description: Activation email could not be sent.
+ */
+router.post(
+  '/register-commerce',
+  registrationLimiter,
+  uploader('commerces').single('logo'),
+  validateImage,
+  validators.registerCommerce,
+  validate,
+  controller.registerCommerce,
+);
+
+/**
+ * @openapi
+ * /api/auth/confirm-email:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Confirm an email address
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token]
+ *             properties:
+ *               token:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Account activated.
+ *       400:
+ *         description: Activation link is invalid or expired.
+ */
+router.post(
+  '/confirm-email',
+  validators.activateAccount,
+  validate,
+  controller.activateAccount,
+);
+
+module.exports = router;

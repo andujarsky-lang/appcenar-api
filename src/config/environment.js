@@ -26,12 +26,91 @@ const required = (name) => {
   return value;
 };
 
+const optional = (name, fallback = '') =>
+  process.env[name]?.trim() || fallback;
+
+const integer = (name, fallback, { min, max }) => {
+  const rawValue = optional(name, String(fallback));
+  const value = Number(rawValue);
+
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(
+      `${name} must be an integer between ${min} and ${max}.`,
+    );
+  }
+
+  return value;
+};
+
+const boolean = (name, fallback) => {
+  const rawValue = optional(name, String(fallback)).toLowerCase();
+
+  if (!['true', 'false'].includes(rawValue)) {
+    throw new Error(`${name} must be true or false.`);
+  }
+
+  return rawValue === 'true';
+};
+
+const port = integer('PORT', 3000, { min: 1, max: 65535 });
+const apiBaseUrl = optional('API_BASE_URL', `http://localhost:${port}`).replace(
+  /\/+$/,
+  '',
+);
+const webBaseUrl = optional(
+  'WEB_BASE_URL',
+  'http://localhost:5173',
+).replace(/\/+$/, '');
+const corsOrigins = optional('CORS_ORIGINS', 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+try {
+  const urls = [apiBaseUrl, webBaseUrl, ...corsOrigins].map(
+    (value) => new URL(value),
+  );
+
+  if (urls.some((url) => !['http:', 'https:'].includes(url.protocol))) {
+    throw new Error();
+  }
+} catch {
+  throw new Error(
+    'API_BASE_URL, WEB_BASE_URL, and CORS_ORIGINS must contain valid HTTP(S) URLs.',
+  );
+}
+
 const config = Object.freeze({
   environment,
-  port: Number(process.env.PORT || 3000),
+  port,
+  apiBaseUrl,
+  webBaseUrl,
+  corsOrigins: Object.freeze(corsOrigins),
   mongodb: Object.freeze({
     uri: required('MONGODB_URI'),
     databaseName: required('MONGODB_DB_NAME'),
+  }),
+  security: Object.freeze({
+    bcryptRounds: integer('BCRYPT_ROUNDS', 12, { min: 10, max: 14 }),
+    jwtSecret: optional('JWT_SECRET'),
+    jwtExpiresIn: optional('JWT_EXPIRES_IN', '1d'),
+    jwtIssuer: optional('JWT_ISSUER', 'appcenar-api'),
+    jwtAudience: optional('JWT_AUDIENCE', 'appcenar-web'),
+    activationTokenHours: integer('ACTIVATION_TOKEN_HOURS', 24, {
+      min: 1,
+      max: 168,
+    }),
+  }),
+  smtp: Object.freeze({
+    host: optional('SMTP_HOST'),
+    port: integer('SMTP_PORT', 587, { min: 1, max: 65535 }),
+    secure: boolean('SMTP_SECURE', false),
+    user: optional('SMTP_USER'),
+    password: optional('SMTP_PASSWORD'),
+    from: optional('MAIL_FROM'),
+  }),
+  uploads: Object.freeze({
+    maxImageSizeMb: integer('MAX_IMAGE_SIZE_MB', 2, { min: 1, max: 10 }),
   }),
 });
 

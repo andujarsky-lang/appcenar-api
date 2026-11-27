@@ -102,6 +102,14 @@ userSchema.index(
   },
 );
 userSchema.index(
+  { activationTokenHash: 1 },
+  {
+    name: 'unique_activation_token',
+    unique: true,
+    partialFilterExpression: { activationTokenHash: { $type: 'string' } },
+  },
+);
+userSchema.index(
   {
     firstName: 'text',
     lastName: 'text',

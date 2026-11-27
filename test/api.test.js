@@ -1,0 +1,88 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const request = require('supertest');
+const app = require('../src/app');
+
+test('GET /api/health returns the API status', async () => {
+  const response = await request(app).get('/api/health').expect(200);
+
+  assert.deepEqual(response.body, {
+    status: 'ok',
+    environment: 'test',
+  });
+});
+
+test('GET /api-docs.json exposes the OpenAPI document', async () => {
+  const response = await request(app).get('/api-docs.json').expect(200);
+
+  assert.equal(response.body.openapi, '3.0.3');
+  assert.ok(response.body.paths['/api/auth/register-client']);
+  assert.ok(response.body.paths['/api/auth/register-delivery']);
+  assert.ok(response.body.paths['/api/auth/register-commerce']);
+  assert.ok(response.body.paths['/api/auth/confirm-email']);
+});
+
+test('unknown routes return the shared 404 response', async () => {
+  const response = await request(app).get('/api/unknown').expect(404);
+
+  assert.equal(response.body.status, 404);
+  assert.match(response.body.message, /Route not found/);
+});
+
+test('registration rejects incomplete user data without reaching MongoDB', async () => {
+  const response = await request(app)
+    .post('/api/auth/register-client')
+    .field('firstName', '')
+    .expect(400);
+
+  assert.equal(response.body.status, 400);
+  assert.ok(response.body.errors.length > 0);
+  assert.ok(
+    response.body.errors.some((error) => error.field === 'profileImage'),
+  );
+});
+
+test('registration rejects unsupported upload types', async () => {
+  const response = await request(app)
+    .post('/api/auth/register-client')
+    .attach('profileImage', Buffer.from('not-an-image'), {
+      filename: 'profile.txt',
+      contentType: 'text/plain',
+    })
+    .expect(400);
+
+  assert.equal(response.body.status, 400);
+  assert.match(response.body.message, /Only JPG, PNG, and WEBP/);
+});
+
+test('registration rejects files that spoof an allowed image MIME type', async () => {
+  const response = await request(app)
+    .post('/api/auth/register-client')
+    .attach('profileImage', Buffer.from('not-an-image'), {
+      filename: 'profile.jpg',
+      contentType: 'image/jpeg',
+    })
+    .expect(400);
+
+  assert.equal(response.body.status, 400);
+  assert.match(response.body.message, /file content/);
+});
+
+test('email confirmation requires a valid activation token', async () => {
+  const response = await request(app)
+    .post('/api/auth/confirm-email')
+    .send({ token: 'invalid' })
+    .expect(400);
+
+  assert.equal(response.body.status, 400);
+  assert.ok(response.body.errors.some((error) => error.field === 'token'));
+});
+
+test('CORS rejects origins outside the configured allowlist', async () => {
+  const response = await request(app)
+    .get('/api/health')
+    .set('Origin', 'https://untrusted.example')
+    .expect(403);
+
+  assert.equal(response.body.status, 403);
+});
