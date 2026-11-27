@@ -56,6 +56,9 @@ The API supports:
 - `POST /api/auth/register-delivery` for `Delivery`.
 - `POST /api/auth/register-commerce` for `Commerce`.
 - `POST /api/auth/confirm-email` for one-time email activation.
+- `GET/PUT /api/configurations` for administrative configuration and ITBIS.
+- `GET/POST/PUT/DELETE /api/admin/commerce-types` for commerce type
+  administration.
 
 Registration requests use `multipart/form-data`. The complete fields and
 responses are documented in Swagger.
@@ -63,6 +66,10 @@ responses are documented in Swagger.
 Passwords are stored as bcrypt hashes. Activation tokens are emailed to the
 user, while only SHA-256 token hashes are persisted. Commerce registration
 creates the `User` and `Commerce` documents in one database transaction.
+
+Deleting a commerce type performs a hard delete in one database transaction,
+including its commerces, commerce users, categories, products, orders, and
+favorites.
 
 ## Verification
 

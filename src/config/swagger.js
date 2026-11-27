@@ -21,6 +21,14 @@ const swaggerSpec = swaggerJsdoc({
         name: 'Auth',
         description: 'Account registration and activation.',
       },
+      {
+        name: 'Configurations',
+        description: 'Administrative system configuration.',
+      },
+      {
+        name: 'Commerce Types',
+        description: 'Commerce type administration and cascade deletion.',
+      },
     ],
     components: {
       securitySchemes: {
@@ -28,6 +36,33 @@ const swaggerSpec = swaggerJsdoc({
           type: 'http',
           scheme: 'bearer',
           bearerFormat: 'JWT',
+        },
+      },
+      parameters: {
+        Page: {
+          in: 'query',
+          name: 'page',
+          schema: { type: 'integer', minimum: 1, default: 1 },
+        },
+        PageSize: {
+          in: 'query',
+          name: 'pageSize',
+          schema: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 100,
+            default: 10,
+          },
+        },
+        Search: {
+          in: 'query',
+          name: 'search',
+          schema: { type: 'string', maxLength: 100 },
+        },
+        SortDirection: {
+          in: 'query',
+          name: 'sortDirection',
+          schema: { type: 'string', enum: ['asc', 'desc'] },
         },
       },
       responses: {
