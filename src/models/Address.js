@@ -39,4 +39,9 @@ const addressSchema = new mongoose.Schema(
   },
 );
 
+addressSchema.index(
+  { client: 1, createdAt: -1 },
+  { name: 'addresses_by_client_date' },
+);
+
 module.exports = mongoose.model('Address', addressSchema);

@@ -42,4 +42,16 @@ const productSchema = new mongoose.Schema(
   },
 );
 
+productSchema.index(
+  { commerce: 1, category: 1, isActive: 1, createdAt: -1 },
+  { name: 'products_by_commerce_category_status_date' },
+);
+productSchema.index(
+  { name: 'text', description: 'text' },
+  {
+    name: 'product_search',
+    weights: { name: 5, description: 1 },
+  },
+);
+
 module.exports = mongoose.model('Product', productSchema);

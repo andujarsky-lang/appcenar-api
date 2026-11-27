@@ -28,4 +28,20 @@ const categorySchema = new mongoose.Schema(
   },
 );
 
+categorySchema.index(
+  { commerce: 1, name: 1 },
+  { name: 'unique_category_name_per_commerce', unique: true },
+);
+categorySchema.index(
+  { commerce: 1, isActive: 1, createdAt: -1 },
+  { name: 'categories_by_commerce_status_date' },
+);
+categorySchema.index(
+  { name: 'text', description: 'text' },
+  {
+    name: 'category_search',
+    weights: { name: 5, description: 1 },
+  },
+);
+
 module.exports = mongoose.model('Category', categorySchema);

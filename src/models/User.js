@@ -85,4 +85,38 @@ const userSchema = new mongoose.Schema(
   },
 );
 
+userSchema.index(
+  { role: 1, isActive: 1, createdAt: -1 },
+  { name: 'users_by_role_status_date' },
+);
+userSchema.index(
+  { role: 1, isActive: 1, isAvailable: 1, createdAt: 1 },
+  { name: 'available_deliveries' },
+);
+userSchema.index(
+  { isDefaultAdmin: 1 },
+  {
+    name: 'unique_default_admin',
+    unique: true,
+    partialFilterExpression: { isDefaultAdmin: true },
+  },
+);
+userSchema.index(
+  {
+    firstName: 'text',
+    lastName: 'text',
+    userName: 'text',
+    email: 'text',
+  },
+  {
+    name: 'user_search',
+    weights: {
+      userName: 5,
+      email: 4,
+      firstName: 2,
+      lastName: 2,
+    },
+  },
+);
+
 module.exports = mongoose.model('User', userSchema);
