@@ -47,6 +47,18 @@ delivery-address snapshot belong to `orders`; neither requires a collection.
 - An order belongs to one client and one commerce, and can have one delivery.
 - Every product in an order must belong to that same order's commerce.
 
+## Database-enforced invariants
+
+- `userName` and `email` are globally unique.
+- There can be only one user with `isDefaultAdmin: true`.
+- Category names are unique inside the same commerce.
+- A client cannot mark the same commerce as favorite more than once.
+- A delivery cannot have more than one `InProgress` order.
+- Configuration keys and role names are unique.
+
+These rules are backed by MongoDB indexes. Controllers must still convert
+duplicate-key errors into the HTTP status required by the API contract.
+
 ## Historical order data
 
 An order stores snapshots of product name, image, unit price, and delivery
@@ -85,3 +97,13 @@ Both applications use the same database for a given environment:
 
 Secrets are stored in local `.env.development` and `.env.qa` files. Those files
 must never be committed. Only their `.example` templates belong in Git.
+
+## Seed strategy
+
+- Both environments receive the four roles, one immutable default admin, and
+  the initial `ITBIS` configuration.
+- ITBIS starts at `18` and is not reset if an administrator changes it later.
+- The default admin password is hashed only when the admin is first created.
+- Development receives fictional demo records.
+- QA does not receive demo records through its normal seed command.
+- Seed commands are idempotent and can be executed repeatedly.
