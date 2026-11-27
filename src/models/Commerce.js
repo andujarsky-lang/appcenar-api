@@ -49,4 +49,16 @@ const commerceSchema = new mongoose.Schema(
   },
 );
 
+commerceSchema.index(
+  { commerceType: 1, name: 1 },
+  { name: 'commerces_by_type_name' },
+);
+commerceSchema.index(
+  { name: 'text', description: 'text' },
+  {
+    name: 'commerce_search',
+    weights: { name: 5, description: 1 },
+  },
+);
+
 module.exports = mongoose.model('Commerce', commerceSchema);

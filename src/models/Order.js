@@ -124,4 +124,28 @@ const orderSchema = new mongoose.Schema(
   },
 );
 
+orderSchema.index(
+  { client: 1, status: 1, createdAt: -1 },
+  { name: 'orders_by_client_status_date' },
+);
+orderSchema.index(
+  { commerce: 1, status: 1, createdAt: -1 },
+  { name: 'orders_by_commerce_status_date' },
+);
+orderSchema.index(
+  { delivery: 1, status: 1, createdAt: -1 },
+  { name: 'orders_by_delivery_status_date' },
+);
+orderSchema.index(
+  { delivery: 1 },
+  {
+    name: 'unique_in_progress_order_per_delivery',
+    unique: true,
+    partialFilterExpression: {
+      delivery: { $type: 'objectId' },
+      status: ORDER_STATUSES.IN_PROGRESS,
+    },
+  },
+);
+
 module.exports = mongoose.model('Order', orderSchema);

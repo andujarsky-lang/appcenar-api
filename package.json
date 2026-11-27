@@ -8,7 +8,13 @@
     "check:database:dev": "cross-env NODE_ENV=development node scripts/check-database.js",
     "check:database:qa": "cross-env NODE_ENV=qa node scripts/check-database.js",
     "initialize:database:dev": "cross-env NODE_ENV=development node scripts/initialize-database.js",
-    "initialize:database:qa": "cross-env NODE_ENV=qa node scripts/initialize-database.js"
+    "initialize:database:qa": "cross-env NODE_ENV=qa node scripts/initialize-database.js",
+    "indexes:dev": "cross-env NODE_ENV=development node scripts/create-indexes.js",
+    "indexes:qa": "cross-env NODE_ENV=qa node scripts/create-indexes.js",
+    "seed:dev": "cross-env NODE_ENV=development node scripts/seed-database.js --with-demo",
+    "seed:qa": "cross-env NODE_ENV=qa node scripts/seed-database.js",
+    "check:seed:dev": "cross-env NODE_ENV=development node scripts/check-seed-data.js --with-demo",
+    "check:seed:qa": "cross-env NODE_ENV=qa node scripts/check-seed-data.js"
   },
   "repository": {
     "type": "git",
@@ -28,6 +34,7 @@
   },
   "homepage": "https://github.com/andujarsky-lang/appcenar-api#readme",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
     "mongoose": "^9.13.0"
   },

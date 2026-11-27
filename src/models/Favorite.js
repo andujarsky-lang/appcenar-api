@@ -19,4 +19,17 @@ const favoriteSchema = new mongoose.Schema(
   },
 );
 
+favoriteSchema.index(
+  { client: 1, commerce: 1 },
+  { name: 'unique_favorite_per_client', unique: true },
+);
+favoriteSchema.index(
+  { client: 1, createdAt: -1 },
+  { name: 'favorites_by_client_date' },
+);
+favoriteSchema.index(
+  { commerce: 1 },
+  { name: 'favorites_by_commerce' },
+);
+
 module.exports = mongoose.model('Favorite', favoriteSchema);
