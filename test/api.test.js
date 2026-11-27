@@ -20,6 +20,18 @@ test('GET /api-docs.json exposes the OpenAPI document', async () => {
   assert.ok(response.body.paths['/api/auth/register-delivery']);
   assert.ok(response.body.paths['/api/auth/register-commerce']);
   assert.ok(response.body.paths['/api/auth/confirm-email']);
+  assert.ok(response.body.paths['/api/configurations']);
+  assert.ok(response.body.paths['/api/configurations/{key}']);
+  assert.ok(response.body.paths['/api/admin/commerce-types']);
+  assert.ok(response.body.paths['/api/admin/commerce-types/{id}']);
+  assert.ok(response.body.paths['/api/configurations'].get);
+  assert.ok(response.body.paths['/api/configurations/{key}'].get);
+  assert.ok(response.body.paths['/api/configurations/{key}'].put);
+  assert.ok(response.body.paths['/api/admin/commerce-types'].get);
+  assert.ok(response.body.paths['/api/admin/commerce-types'].post);
+  assert.ok(response.body.paths['/api/admin/commerce-types/{id}'].get);
+  assert.ok(response.body.paths['/api/admin/commerce-types/{id}'].put);
+  assert.ok(response.body.paths['/api/admin/commerce-types/{id}'].delete);
 });
 
 test('unknown routes return the shared 404 response', async () => {
@@ -85,4 +97,20 @@ test('CORS rejects origins outside the configured allowlist', async () => {
     .expect(403);
 
   assert.equal(response.body.status, 403);
+});
+
+test('configuration endpoints require authentication', async () => {
+  const response = await request(app).get('/api/configurations').expect(401);
+
+  assert.equal(response.body.status, 401);
+  assert.match(response.body.message, /Authentication is required/);
+});
+
+test('commerce type administration requires authentication', async () => {
+  const response = await request(app)
+    .get('/api/admin/commerce-types')
+    .expect(401);
+
+  assert.equal(response.body.status, 401);
+  assert.match(response.body.message, /Authentication is required/);
 });
