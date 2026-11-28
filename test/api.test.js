@@ -24,6 +24,13 @@ test('GET /api-docs.json exposes the OpenAPI document', async () => {
   assert.ok(response.body.paths['/api/configurations/{key}']);
   assert.ok(response.body.paths['/api/admin/commerce-types']);
   assert.ok(response.body.paths['/api/admin/commerce-types/{id}']);
+  assert.ok(response.body.paths['/api/admin/dashboard']);
+  assert.ok(response.body.paths['/api/admin/users/clients']);
+  assert.ok(response.body.paths['/api/addresses']);
+  assert.ok(response.body.paths['/api/addresses/{id}']);
+  assert.ok(response.body.paths['/api/commerce-types']);
+  assert.ok(response.body.paths['/api/commerce']);
+  assert.ok(response.body.paths['/api/commerce/{commerceId}/catalog']);
   assert.ok(response.body.paths['/api/configurations'].get);
   assert.ok(response.body.paths['/api/configurations/{key}'].get);
   assert.ok(response.body.paths['/api/configurations/{key}'].put);
