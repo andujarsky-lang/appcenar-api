@@ -57,6 +57,10 @@ const swaggerSpec = swaggerJsdoc({
         name: 'Products',
         description: 'Commerce-owned product management.',
       },
+      {
+        name: 'Orders',
+        description: 'Client orders, commerce assignment, and delivery completion.',
+      },
     ],
     components: {
       securitySchemes: {

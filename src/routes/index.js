@@ -11,6 +11,7 @@ const adminCommerceTypeRoutes = require('./adminCommerceType.routes');
 const categoryRoutes = require('./category.routes');
 const favoriteRoutes = require('./favorite.routes');
 const productRoutes = require('./product.routes');
+const orderRoutes = require('./order.routes');
 
 const router = express.Router();
 
@@ -31,5 +32,6 @@ router.use('/admin/commerce-types', adminCommerceTypeRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/favorites', favoriteRoutes);
 router.use('/products', productRoutes);
+router.use('/orders', orderRoutes);
 
 module.exports = router;
