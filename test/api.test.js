@@ -31,6 +31,15 @@ test('GET /api-docs.json exposes the OpenAPI document', async () => {
   assert.ok(response.body.paths['/api/commerce-types']);
   assert.ok(response.body.paths['/api/commerce']);
   assert.ok(response.body.paths['/api/commerce/{commerceId}/catalog']);
+  assert.ok(response.body.paths['/api/orders']);
+  assert.ok(response.body.paths['/api/orders/my-orders']);
+  assert.ok(response.body.paths['/api/orders/my-orders/{id}']);
+  assert.ok(response.body.paths['/api/orders/commerce']);
+  assert.ok(response.body.paths['/api/orders/commerce/{id}']);
+  assert.ok(response.body.paths['/api/orders/delivery']);
+  assert.ok(response.body.paths['/api/orders/delivery/{id}']);
+  assert.ok(response.body.paths['/api/orders/{id}/assign-delivery']);
+  assert.ok(response.body.paths['/api/orders/{id}/complete']);
   assert.ok(response.body.paths['/api/configurations'].get);
   assert.ok(response.body.paths['/api/configurations/{key}'].get);
   assert.ok(response.body.paths['/api/configurations/{key}'].put);
@@ -117,6 +126,13 @@ test('commerce type administration requires authentication', async () => {
   const response = await request(app)
     .get('/api/admin/commerce-types')
     .expect(401);
+
+  assert.equal(response.body.status, 401);
+  assert.match(response.body.message, /Authentication is required/);
+});
+
+test('order endpoints require authentication', async () => {
+  const response = await request(app).get('/api/orders/my-orders').expect(401);
 
   assert.equal(response.body.status, 401);
   assert.match(response.body.message, /Authentication is required/);
