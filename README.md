@@ -55,7 +55,10 @@ The API supports:
 - `POST /api/auth/register-client` for `Client`.
 - `POST /api/auth/register-delivery` for `Delivery`.
 - `POST /api/auth/register-commerce` for `Commerce`.
-- `POST /api/auth/confirm-email` for one-time email activation.
++- `GET /api/admin/dashboard` for dashboard metrics.
++- `/api/admin/users/*` for administrative user management.
++- `/api/addresses/*` for client addresses.
++- `/api/commerce-types` and `/api/commerce/*` for client commerce discovery.
 - `GET/PUT /api/configurations` for administrative configuration and ITBIS.
 - `GET/POST/PUT/DELETE /api/admin/commerce-types` for commerce type
   administration.

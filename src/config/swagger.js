@@ -29,6 +29,22 @@ const swaggerSpec = swaggerJsdoc({
         name: 'Commerce Types',
         description: 'Commerce type administration and cascade deletion.',
       },
+      {
+        name: 'Admin Dashboard',
+        description: 'Administrative dashboard metrics.',
+      },
+      {
+        name: 'Admin Users',
+        description: 'Administrative user management.',
+      },
+      {
+        name: 'Addresses',
+        description: 'Client address management.',
+      },
+      {
+        name: 'Commerce Catalog',
+        description: 'Client commerce discovery and catalogs.',
+      },
     ],
     components: {
       securitySchemes: {
