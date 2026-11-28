@@ -31,6 +31,12 @@ test('GET /api-docs.json exposes the OpenAPI document', async () => {
   assert.ok(response.body.paths['/api/commerce-types']);
   assert.ok(response.body.paths['/api/commerce']);
   assert.ok(response.body.paths['/api/commerce/{commerceId}/catalog']);
+  assert.ok(response.body.paths['/api/favorites']);
+  assert.ok(response.body.paths['/api/favorites/{commerceId}']);
+  assert.ok(response.body.paths['/api/categories']);
+  assert.ok(response.body.paths['/api/categories/{id}']);
+  assert.ok(response.body.paths['/api/products']);
+  assert.ok(response.body.paths['/api/products/{id}']);
   assert.ok(response.body.paths['/api/configurations'].get);
   assert.ok(response.body.paths['/api/configurations/{key}'].get);
   assert.ok(response.body.paths['/api/configurations/{key}'].put);
@@ -120,4 +126,11 @@ test('commerce type administration requires authentication', async () => {
 
   assert.equal(response.body.status, 401);
   assert.match(response.body.message, /Authentication is required/);
+});
+
+test('day 27 catalog management endpoints require authentication', async () => {
+  for (const path of ['/api/favorites', '/api/categories', '/api/products']) {
+    const response = await request(app).get(path).expect(401);
+    assert.equal(response.body.status, 401);
+  }
 });
