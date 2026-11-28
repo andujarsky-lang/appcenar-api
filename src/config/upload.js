@@ -6,7 +6,12 @@ const config = require('./environment');
 const ApiError = require('../utils/ApiError');
 
 const uploadRoot = path.resolve(__dirname, '..', '..', 'uploads');
-const supportedFolders = new Set(['users', 'commerces', 'commerce-types']);
+const supportedFolders = new Set([
+  'users',
+  'commerces',
+  'commerce-types',
+  'products',
+]);
 const extensionsByMimeType = new Map([
   ['image/jpeg', '.jpg'],
   ['image/png', '.png'],

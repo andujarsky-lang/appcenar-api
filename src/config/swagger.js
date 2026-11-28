@@ -46,6 +46,18 @@ const swaggerSpec = swaggerJsdoc({
         description: 'Client commerce discovery and catalogs.',
       },
       {
+        name: 'Favorites',
+        description: 'Client favorite commerce management.',
+      },
+      {
+        name: 'Categories',
+        description: 'Commerce-owned category management.',
+      },
+      {
+        name: 'Products',
+        description: 'Commerce-owned product management.',
+      },
+      {
         name: 'Orders',
         description: 'Client orders, commerce assignment, and delivery completion.',
       },
