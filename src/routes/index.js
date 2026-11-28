@@ -8,6 +8,7 @@ const commerceCatalogRoutes = require('./commerceCatalog.routes');
 const commerceTypeCatalogRoutes = require('./commerceTypeCatalog.routes');
 const configurationRoutes = require('./configuration.routes');
 const adminCommerceTypeRoutes = require('./adminCommerceType.routes');
+const orderRoutes = require('./order.routes');
 
 const router = express.Router();
 
@@ -25,5 +26,6 @@ router.use('/commerce-types', commerceTypeCatalogRoutes);
 router.use('/commerce', commerceCatalogRoutes);
 router.use('/configurations', configurationRoutes);
 router.use('/admin/commerce-types', adminCommerceTypeRoutes);
+router.use('/orders', orderRoutes);
 
 module.exports = router;
