@@ -1,6 +1,7 @@
 const express = require('express');
 const config = require('../config/environment');
 const addressRoutes = require('./address.routes');
+const accountRoutes = require('./account.routes');
 const adminDashboardRoutes = require('./adminDashboard.routes');
 const adminUserRoutes = require('./adminUser.routes');
 const authRoutes = require('./auth.routes');
@@ -22,6 +23,7 @@ router.get('/health', (request, response) => {
   });
 });
 router.use('/auth', authRoutes);
+router.use('/account', accountRoutes);
 router.use('/addresses', addressRoutes);
 router.use('/admin/dashboard', adminDashboardRoutes);
 router.use('/admin/users', adminUserRoutes);

@@ -22,6 +22,10 @@ const swaggerSpec = swaggerJsdoc({
         description: 'Account registration and activation.',
       },
       {
+        name: 'Account',
+        description: 'Authenticated role-specific profiles.',
+      },
+      {
         name: 'Configurations',
         description: 'Administrative system configuration.',
       },

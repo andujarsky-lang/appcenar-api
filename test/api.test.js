@@ -16,10 +16,14 @@ test('GET /api-docs.json exposes the OpenAPI document', async () => {
   const response = await request(app).get('/api-docs.json').expect(200);
 
   assert.equal(response.body.openapi, '3.0.3');
+  assert.ok(response.body.paths['/api/auth/login']);
   assert.ok(response.body.paths['/api/auth/register-client']);
   assert.ok(response.body.paths['/api/auth/register-delivery']);
   assert.ok(response.body.paths['/api/auth/register-commerce']);
   assert.ok(response.body.paths['/api/auth/confirm-email']);
+  assert.ok(response.body.paths['/api/auth/forgot-password']);
+  assert.ok(response.body.paths['/api/auth/reset-password']);
+  assert.ok(response.body.paths['/api/account/me']);
   assert.ok(response.body.paths['/api/configurations']);
   assert.ok(response.body.paths['/api/configurations/{key}']);
   assert.ok(response.body.paths['/api/admin/commerce-types']);
@@ -112,6 +116,43 @@ test('email confirmation requires a valid activation token', async () => {
   assert.ok(response.body.errors.some((error) => error.field === 'token'));
 });
 
+test('login validates required credentials before querying MongoDB', async () => {
+  const response = await request(app)
+    .post('/api/auth/login')
+    .send({ userNameOrEmail: '', password: '' })
+    .expect(400);
+
+  assert.ok(
+    response.body.errors.some(
+      (error) => error.field === 'userNameOrEmail',
+    ),
+  );
+  assert.ok(
+    response.body.errors.some((error) => error.field === 'password'),
+  );
+});
+
+test('password reset validates token and matching strong passwords', async () => {
+  const response = await request(app)
+    .post('/api/auth/reset-password')
+    .send({
+      token: 'invalid',
+      password: 'weak',
+      confirmPassword: 'different',
+    })
+    .expect(400);
+
+  assert.ok(response.body.errors.some((error) => error.field === 'token'));
+  assert.ok(
+    response.body.errors.some((error) => error.field === 'password'),
+  );
+  assert.ok(
+    response.body.errors.some(
+      (error) => error.field === 'confirmPassword',
+    ),
+  );
+});
+
 test('CORS rejects origins outside the configured allowlist', async () => {
   const response = await request(app)
     .get('/api/health')
@@ -146,6 +187,13 @@ test('day 27 catalog management endpoints require authentication', async () => {
 
 test('order endpoints require authentication', async () => {
   const response = await request(app).get('/api/orders/my-orders').expect(401);
+
+  assert.equal(response.body.status, 401);
+  assert.match(response.body.message, /Authentication is required/);
+});
+
+test('account endpoints require authentication', async () => {
+  const response = await request(app).get('/api/account/me').expect(401);
 
   assert.equal(response.body.status, 401);
   assert.match(response.body.message, /Authentication is required/);
