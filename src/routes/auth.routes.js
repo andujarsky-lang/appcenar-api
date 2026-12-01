@@ -21,6 +21,49 @@ const registrationLimiter = rateLimit({
     });
   },
 });
+const authenticationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: () => config.environment === 'test',
+  handler: (request, response) => {
+    response.status(429).json({
+      status: 429,
+      message: 'Too many authentication attempts. Please try again later.',
+    });
+  },
+});
+
+/**
+ * @openapi
+ * /api/auth/login:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Sign in with a user name or email
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [userNameOrEmail, password]
+ *             properties:
+ *               userNameOrEmail: { type: string }
+ *               password: { type: string, format: password }
+ *     responses:
+ *       200: { description: JWT and authenticated user. }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       401: { description: Invalid credentials or inactive account. }
+ *       429: { description: Too many attempts. }
+ */
+router.post(
+  '/login',
+  authenticationLimiter,
+  validators.login,
+  validate,
+  controller.login,
+);
 
 /**
  * @openapi
@@ -154,6 +197,61 @@ router.post(
   validators.activateAccount,
   validate,
   controller.activateAccount,
+);
+
+/**
+ * @openapi
+ * /api/auth/forgot-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Request a password reset email
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [userNameOrEmail]
+ *             properties:
+ *               userNameOrEmail: { type: string }
+ *     responses:
+ *       200: { description: Generic recovery response. }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       429: { description: Too many attempts. }
+ *       502: { description: Recovery email could not be sent. }
+ * /api/auth/reset-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Set a new password using a reset token
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, password, confirmPassword]
+ *             properties:
+ *               token: { type: string }
+ *               password: { type: string, format: password }
+ *               confirmPassword: { type: string, format: password }
+ *     responses:
+ *       200: { description: Password updated. }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       429: { description: Too many attempts. }
+ */
+router.post(
+  '/forgot-password',
+  authenticationLimiter,
+  validators.forgotPassword,
+  validate,
+  controller.forgotPassword,
+);
+router.post(
+  '/reset-password',
+  authenticationLimiter,
+  validators.resetPassword,
+  validate,
+  controller.resetPassword,
 );
 
 module.exports = router;

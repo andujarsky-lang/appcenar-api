@@ -45,6 +45,36 @@ const sendActivationEmail = async ({ email, displayName, token }) => {
   });
 };
 
+const sendPasswordResetEmail = async ({ email, displayName, token }) => {
+  const resetUrl = new URL(
+    `/reset-password?token=${encodeURIComponent(token)}`,
+    config.webBaseUrl,
+  ).toString();
+  const safeName = escapeHtml(displayName);
+  const safeUrl = escapeHtml(resetUrl);
+
+  return getMailer().sendMail({
+    from: config.smtp.from,
+    to: email,
+    subject: 'Reset your AppCenar password',
+    text: [
+      `Hello, ${displayName}!`,
+      '',
+      'Use this link to reset your AppCenar password:',
+      resetUrl,
+      '',
+      `The link expires in ${config.security.resetPasswordTokenHours} hour(s).`,
+    ].join('\n'),
+    html: `
+      <h2>Hello, ${safeName}!</h2>
+      <p>We received a request to reset your AppCenar password.</p>
+      <p><a href="${safeUrl}">Reset my password</a></p>
+      <p>This link expires in ${config.security.resetPasswordTokenHours} hour(s).</p>
+    `,
+  });
+};
+
 module.exports = {
   sendActivationEmail,
+  sendPasswordResetEmail,
 };
