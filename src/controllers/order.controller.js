@@ -278,7 +278,7 @@ const assignDelivery = asyncHandler(async (request, response) => {
             },
             { $set: { isAvailable: false } },
             {
-              new: true,
+              returnDocument: 'after',
               sort: { createdAt: 1, _id: 1 },
               session,
             },
