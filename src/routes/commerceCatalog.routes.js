@@ -17,6 +17,19 @@ const listQuery = [
   query('sortDirection').optional().isIn(['asc', 'desc']),
 ];
 
+const commerceListQuery = [
+  ...common.pagination,
+  query('commerceTypeId')
+    .notEmpty()
+    .withMessage('Commerce type is required.')
+    .bail()
+    .isMongoId()
+    .withMessage('Commerce type id is invalid.'),
+  query('search').optional().trim().isLength({ max: 100 }),
+  query('sortBy').optional().isIn(['name', 'createdAt']),
+  query('sortDirection').optional().isIn(['asc', 'desc']),
+];
+
 /**
  * @openapi
  * /api/commerce-types:
@@ -62,7 +75,7 @@ const listQuery = [
  *         description: Commerce was not found.
  */
 router.get('/commerce-types', listQuery, validate, controller.getCommerceTypes);
-router.get('/', listQuery, validate, controller.getCommercesByType);
+router.get('/', commerceListQuery, validate, controller.getCommercesByType);
 router.get('/:commerceId/catalog', controller.getCommerceCatalog);
 
 module.exports = router;
