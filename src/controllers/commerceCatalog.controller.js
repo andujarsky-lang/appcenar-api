@@ -1,8 +1,26 @@
-const { Commerce, CommerceType, Product } = require('../models');
+const { Commerce, CommerceType, Product, Role, User } = require('../models');
 const { Favorite } = require('../models');
+const { USER_ROLES } = require('../constants/domain');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { escapeRegex, paginationFrom, paginationMetadata, sortFrom } = require('../utils/pagination');
+
+// Los comercios solo son visibles si su usuario Commerce sigue activo.
+const activeCommerceOwnerIds = async () => {
+  const role = await Role.findOne({ name: USER_ROLES.COMMERCE })
+    .select('_id')
+    .lean();
+
+  if (!role) {
+    return [];
+  }
+
+  const owners = await User.find({ role: role._id, isActive: true })
+    .select('_id')
+    .lean();
+
+  return owners.map((owner) => owner._id);
+};
 
 const publicCommerceType = (commerceType) => ({
   id: commerceType._id.toString(),
@@ -68,7 +86,7 @@ const getCommercesByType = asyncHandler(async (request, response) => {
     : null;
   const baseFilter = {
     commerceType: commerceTypeId,
-    isActive: true,
+    user: { $in: await activeCommerceOwnerIds() },
     ...(nameFilter ? { name: nameFilter } : {}),
   };
 
@@ -102,12 +120,20 @@ const getCommercesByType = asyncHandler(async (request, response) => {
 const getCommerceCatalog = asyncHandler(async (request, response) => {
   const commerce = await Commerce.findOne({
     _id: request.params.commerceId,
-    isActive: true,
   })
     .populate('commerceType', 'name icon')
     .lean();
 
   if (!commerce) {
+    throw new ApiError(404, 'Commerce was not found.');
+  }
+
+  const ownerIsActive = await User.exists({
+    _id: commerce.user,
+    isActive: true,
+  });
+
+  if (!ownerIsActive) {
     throw new ApiError(404, 'Commerce was not found.');
   }
 
