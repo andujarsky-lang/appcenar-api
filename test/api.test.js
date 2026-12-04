@@ -185,6 +185,51 @@ test('day 27 catalog management endpoints require authentication', async () => {
   }
 });
 
+test('favorite endpoints require authentication on every method', async () => {
+  const list = await request(app).get('/api/favorites').expect(401);
+  assert.equal(list.body.status, 401);
+
+  const create = await request(app)
+    .post('/api/favorites')
+    .send({ commerceId: '000000000000000000000000' })
+    .expect(401);
+  assert.equal(create.body.status, 401);
+
+  const remove = await request(app)
+    .delete('/api/favorites/000000000000000000000000')
+    .expect(401);
+  assert.equal(remove.body.status, 401);
+});
+
+test('favorites OpenAPI document covers every failure mode', async () => {
+  const response = await request(app).get('/api-docs.json').expect(200);
+  const favorites = response.body.paths['/api/favorites'];
+
+  assert.deepEqual(Object.keys(favorites.get.responses).sort(), [
+    '200',
+    '400',
+    '401',
+    '403',
+  ]);
+  assert.deepEqual(Object.keys(favorites.post.responses).sort(), [
+    '201',
+    '400',
+    '401',
+    '403',
+    '404',
+    '409',
+  ]);
+
+  const remove = response.body.paths['/api/favorites/{commerceId}'];
+  assert.deepEqual(Object.keys(remove.delete.responses).sort(), [
+    '204',
+    '400',
+    '401',
+    '403',
+    '404',
+  ]);
+});
+
 test('order endpoints require authentication', async () => {
   const response = await request(app).get('/api/orders/my-orders').expect(401);
 
