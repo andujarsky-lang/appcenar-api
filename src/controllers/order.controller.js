@@ -246,57 +246,101 @@ const getCommerceOrder = asyncHandler(async (request, response) => {
   });
 });
 
+const MAX_DELIVERY_ASSIGNMENT_ATTEMPTS = 3;
+
 const assignDelivery = asyncHandler(async (request, response) => {
-  const session = await mongoose.startSession();
   let assignedOrder;
 
-  try {
-    await session.withTransaction(async () => {
-      const commerce = await findAuthenticatedCommerce(
-        request.user._id,
-        session,
-      );
-      const order = await Order.findOne({
-        _id: request.params.id,
-        commerce: commerce._id,
-      }).session(session);
+  for (
+    let attempt = 0;
+    attempt < MAX_DELIVERY_ASSIGNMENT_ATTEMPTS && !assignedOrder;
+    attempt += 1
+  ) {
+    const session = await mongoose.startSession();
 
-      if (!order) throw new ApiError(404, 'Order was not found.');
-      if (order.status !== ORDER_STATUSES.PENDING) {
-        throw new ApiError(400, 'Only pending orders can be assigned.');
-      }
+    try {
+      await session.withTransaction(async () => {
+        const commerce = await findAuthenticatedCommerce(
+          request.user._id,
+          session,
+        );
+        const order = await Order.findOne({
+          _id: request.params.id,
+          commerce: commerce._id,
+        }).session(session);
 
-      const deliveryRole = await Role.findOne({
-        name: USER_ROLES.DELIVERY,
-      }).session(session);
-      const delivery = deliveryRole
-        ? await User.findOneAndUpdate(
-            {
-              role: deliveryRole._id,
-              isActive: true,
-              isAvailable: true,
-            },
+        if (!order) throw new ApiError(404, 'Order was not found.');
+        if (order.status !== ORDER_STATUSES.PENDING) {
+          throw new ApiError(400, 'Only pending orders can be assigned.');
+        }
+
+        // Un repartidor con un pedido en progreso no está disponible, aunque
+        // el indicador isAvailable haya quedado desincronizado.
+        const busyDeliveryIds = await Order.distinct('delivery', {
+          status: ORDER_STATUSES.IN_PROGRESS,
+          delivery: { $ne: null },
+        }).session(session);
+
+        if (busyDeliveryIds.length > 0) {
+          await User.updateMany(
+            { _id: { $in: busyDeliveryIds }, isAvailable: true },
             { $set: { isAvailable: false } },
-            {
-              returnDocument: 'after',
-              sort: { createdAt: 1, _id: 1 },
-              session,
-            },
-          )
-        : null;
+            { session },
+          );
+        }
 
-      if (!delivery) {
-        throw new ApiError(409, 'No active delivery is currently available.');
+        const deliveryRole = await Role.findOne({
+          name: USER_ROLES.DELIVERY,
+        }).session(session);
+        const delivery = deliveryRole
+          ? await User.findOneAndUpdate(
+              {
+                role: deliveryRole._id,
+                isActive: true,
+                isAvailable: true,
+                _id: { $nin: busyDeliveryIds },
+              },
+              { $set: { isAvailable: false } },
+              {
+                returnDocument: 'after',
+                sort: { createdAt: 1, _id: 1 },
+                session,
+              },
+            )
+          : null;
+
+        if (!delivery) {
+          throw new ApiError(409, 'No active delivery is currently available.');
+        }
+
+        order.delivery = delivery._id;
+        order.status = ORDER_STATUSES.IN_PROGRESS;
+        order.assignedAt = new Date();
+        await order.save({ session });
+        assignedOrder = order;
+      });
+    } catch (error) {
+      // Otra asignación simultánea pudo tomar al mismo repartidor. El índice
+      // único lo detecta y se reintenta con el siguiente disponible.
+      if (error?.code === 11000) {
+        if (attempt + 1 >= MAX_DELIVERY_ASSIGNMENT_ATTEMPTS) {
+          throw new ApiError(
+            409,
+            'No active delivery is currently available.',
+          );
+        }
+
+        continue;
       }
 
-      order.delivery = delivery._id;
-      order.status = ORDER_STATUSES.IN_PROGRESS;
-      order.assignedAt = new Date();
-      await order.save({ session });
-      assignedOrder = order;
-    });
-  } finally {
-    await session.endSession();
+      throw error;
+    } finally {
+      await session.endSession();
+    }
+  }
+
+  if (!assignedOrder) {
+    throw new ApiError(409, 'No active delivery is currently available.');
   }
 
   await assignedOrder.populate([
