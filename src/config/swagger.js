@@ -203,7 +203,11 @@ const swaggerSpec = swaggerJsdoc({
       },
     },
   },
-  apis: [path.resolve(__dirname, '..', 'routes', '*.js')],
+  apis: [
+    path
+      .resolve(__dirname, '..', 'routes', '*.js')
+      .replaceAll(path.sep, '/'),
+  ],
 });
 
 module.exports = swaggerSpec;
