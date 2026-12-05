@@ -108,3 +108,18 @@ users and sample orders remain in development.
 
 See [`docs/database.md`](docs/database.md) for database initialization,
 indexes, and seed commands.
+
+## Demo
+
+Demo data lives only in the development database. Prepare it before a
+presentation:
+
+```bash
+npm run seed:dev
+npm run demo:prepare
+npm run demo:check
+```
+
+`demo:prepare` verifies the demo data, synchronizes delivery availability, and
+releases the demo delivery user from stale in-progress orders. The full demo
+runbook lives in the web repository at `docs/demo.md`.
