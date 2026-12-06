@@ -22,6 +22,9 @@ router.use(authenticate, authorize(USER_ROLES.CLIENT));
  *       - { $ref: '#/components/parameters/SortDirection' }
  *     responses:
  *       200: { description: Paginated favorite commerces. }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       401: { description: Authentication is required. }
+ *       403: { description: Client role is required. }
  *   post:
  *     tags: [Favorites]
  *     summary: Add an active commerce to favorites
@@ -37,6 +40,9 @@ router.use(authenticate, authorize(USER_ROLES.CLIENT));
  *               commerceId: { type: string }
  *     responses:
  *       201: { description: Favorite created. }
+ *       400: { description: Commerce id is invalid, or the commerce is not active. }
+ *       401: { description: Authentication is required. }
+ *       403: { description: Client role is required. }
  *       404: { description: Commerce not found. }
  *       409: { description: Favorite already exists. }
  */
@@ -54,6 +60,9 @@ router.post('/', validators.favoriteCreate, validate, controller.addFavorite);
  *       - { in: path, name: commerceId, required: true, schema: { type: string } }
  *     responses:
  *       204: { description: Favorite removed. }
+ *       400: { description: Commerce id is invalid. }
+ *       401: { description: Authentication is required. }
+ *       403: { description: Client role is required. }
  *       404: { description: Favorite not found. }
  */
 router.delete(

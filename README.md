@@ -48,17 +48,23 @@ Swagger UI:  http://localhost:3000/api-docs
 OpenAPI JSON http://localhost:3000/api-docs.json
 ```
 
-## Registration and activation
+## Main modules
 
 The API supports:
 
 - `POST /api/auth/register-client` for `Client`.
 - `POST /api/auth/register-delivery` for `Delivery`.
 - `POST /api/auth/register-commerce` for `Commerce`.
-+- `GET /api/admin/dashboard` for dashboard metrics.
-+- `/api/admin/users/*` for administrative user management.
-+- `/api/addresses/*` for client addresses.
-+- `/api/commerce-types` and `/api/commerce/*` for client commerce discovery.
+- `POST /api/auth/login`, `POST /api/auth/forgot-password`, and
+  `POST /api/auth/reset-password` for authentication and recovery.
+- `GET/PATCH /api/account/me` for role-aware profiles.
+- `GET /api/admin/dashboard` for dashboard metrics.
+- `/api/admin/users/*` for administrative user management.
+- `/api/addresses/*` for client addresses.
+- `/api/commerce-types` and `/api/commerce/*` for client commerce discovery.
+- `/api/categories/*` and `/api/products/*` for catalog management.
+- `/api/favorites/*` for client favorites.
+- `/api/orders/*` for the client, commerce, and delivery order flows.
 - `GET/PUT /api/configurations` for administrative configuration and ITBIS.
 - `GET/POST/PUT/DELETE /api/admin/commerce-types` for commerce type
   administration.
@@ -80,9 +86,40 @@ favorites.
 npm test
 npm run check:models
 npm run check:database:dev
+npm run check:seed:dev
 npm run check:database:qa
+npm run check:seed:qa
 npm audit
 ```
 
+## QA environment
+
+QA uses the `appcenar_qa` database and the same code as development:
+
+```bash
+npm run indexes:qa
+npm run seed:qa
+npm run check:seed:qa
+npm run start:qa
+```
+
+The QA seed creates only system data (roles, default admin, and ITBIS). Demo
+users and sample orders remain in development.
+
 See [`docs/database.md`](docs/database.md) for database initialization,
 indexes, and seed commands.
+
+## Demo
+
+Demo data lives only in the development database. Prepare it before a
+presentation:
+
+```bash
+npm run seed:dev
+npm run demo:prepare
+npm run demo:check
+```
+
+`demo:prepare` verifies the demo data, synchronizes delivery availability, and
+releases the demo delivery user from stale in-progress orders. The full demo
+runbook lives in the web repository at `docs/demo.md`.

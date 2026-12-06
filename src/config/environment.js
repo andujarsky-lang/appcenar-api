@@ -101,9 +101,9 @@ const config = Object.freeze({
       max: 168,
     }),
     resetPasswordTokenHours: integer('RESET_PASSWORD_TOKEN_HOURS', 1, {
-  min: 1,
-  max: 24,
-}),
+      min: 1,
+      max: 24,
+    }),
   }),
   smtp: Object.freeze({
     host: optional('SMTP_HOST'),

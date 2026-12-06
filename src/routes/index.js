@@ -1,6 +1,7 @@
 const express = require('express');
 const config = require('../config/environment');
 const addressRoutes = require('./address.routes');
+const accountRoutes = require('./account.routes');
 const adminDashboardRoutes = require('./adminDashboard.routes');
 const adminUserRoutes = require('./adminUser.routes');
 const authRoutes = require('./auth.routes');
@@ -14,8 +15,6 @@ const productRoutes = require('./product.routes');
 const orderRoutes = require('./order.routes');
 
 const router = express.Router();
-const accountRoutes = require('./account.routes');
-const deliveryRoutes = require('./delivery.routes');
 
 router.get('/health', (request, response) => {
   response.json({
@@ -23,7 +22,9 @@ router.get('/health', (request, response) => {
     environment: config.environment,
   });
 });
+
 router.use('/auth', authRoutes);
+router.use('/account', accountRoutes);
 router.use('/addresses', addressRoutes);
 router.use('/admin/dashboard', adminDashboardRoutes);
 router.use('/admin/users', adminUserRoutes);
@@ -35,7 +36,5 @@ router.use('/categories', categoryRoutes);
 router.use('/favorites', favoriteRoutes);
 router.use('/products', productRoutes);
 router.use('/orders', orderRoutes);
-router.use('/account', accountRoutes);
-router.use('/delivery', deliveryRoutes);
 
 module.exports = router;

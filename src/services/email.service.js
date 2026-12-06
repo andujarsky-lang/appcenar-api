@@ -44,6 +44,7 @@ const sendActivationEmail = async ({ email, displayName, token }) => {
     `,
   });
 };
+
 const sendPasswordResetEmail = async ({ email, displayName, token }) => {
   const resetUrl = new URL(
     `/reset-password?token=${encodeURIComponent(token)}`,

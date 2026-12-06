@@ -21,7 +21,6 @@ const registrationLimiter = rateLimit({
     });
   },
 });
-
 const authenticationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
@@ -35,6 +34,36 @@ const authenticationLimiter = rateLimit({
     });
   },
 });
+
+/**
+ * @openapi
+ * /api/auth/login:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Sign in with a user name or email
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [userNameOrEmail, password]
+ *             properties:
+ *               userNameOrEmail: { type: string }
+ *               password: { type: string, format: password }
+ *     responses:
+ *       200: { description: JWT and authenticated user. }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       401: { description: Invalid credentials or inactive account. }
+ *       429: { description: Too many attempts. }
+ */
+router.post(
+  '/login',
+  authenticationLimiter,
+  validators.login,
+  validate,
+  controller.login,
+);
 
 /**
  * @openapi
@@ -170,41 +199,6 @@ router.post(
   controller.activateAccount,
 );
 
-
-
-/**
- * @openapi
- * /api/auth/login:
- *   post:
- *     tags: [Auth]
- *     summary: Authenticate a user
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - userNameOrEmail
- *               - password
- *             properties:
- *               userNameOrEmail:
- *                 type: string
- *               password:
- *                 type: string
- *     responses:
- *       200:
- *         description: Authentication successful.
- *       401:
- *         description: Invalid credentials or inactive account.
- */
-router.post(
-  '/login',
-  authenticationLimiter,
-  validators.login,
-  validate,
-  controller.login,
-);
 /**
  * @openapi
  * /api/auth/forgot-password:
@@ -219,30 +213,16 @@ router.post(
  *             type: object
  *             required: [userNameOrEmail]
  *             properties:
- *               userNameOrEmail:
- *                 type: string
+ *               userNameOrEmail: { type: string }
  *     responses:
- *       200:
- *         description: Generic recovery response.
- *       400:
- *         description: Validation error.
- *       429:
- *         description: Too many attempts.
- */
-router.post(
-  '/forgot-password',
-  authenticationLimiter,
-  validators.forgotPassword,
-  validate,
-  controller.forgotPassword,
-);
-
-/**
- * @openapi
+ *       200: { description: Generic recovery response. }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       429: { description: Too many attempts. }
+ *       502: { description: Recovery email could not be sent. }
  * /api/auth/reset-password:
  *   post:
  *     tags: [Auth]
- *     summary: Reset password using a recovery token
+ *     summary: Set a new password using a reset token
  *     requestBody:
  *       required: true
  *       content:
@@ -251,20 +231,21 @@ router.post(
  *             type: object
  *             required: [token, password, confirmPassword]
  *             properties:
- *               token:
- *                 type: string
- *               password:
- *                 type: string
- *               confirmPassword:
- *                 type: string
+ *               token: { type: string }
+ *               password: { type: string, format: password }
+ *               confirmPassword: { type: string, format: password }
  *     responses:
- *       200:
- *         description: Password updated.
- *       400:
- *         description: Invalid or expired token.
- *       429:
- *         description: Too many attempts.
+ *       200: { description: Password updated. }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       429: { description: Too many attempts. }
  */
+router.post(
+  '/forgot-password',
+  authenticationLimiter,
+  validators.forgotPassword,
+  validate,
+  controller.forgotPassword,
+);
 router.post(
   '/reset-password',
   authenticationLimiter,

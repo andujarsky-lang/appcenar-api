@@ -22,6 +22,10 @@ const swaggerSpec = swaggerJsdoc({
         description: 'Account registration and activation.',
       },
       {
+        name: 'Account',
+        description: 'Authenticated role-specific profiles.',
+      },
+      {
         name: 'Configurations',
         description: 'Administrative system configuration.',
       },
@@ -199,7 +203,11 @@ const swaggerSpec = swaggerJsdoc({
       },
     },
   },
-  apis: [path.resolve(__dirname, '..', 'routes', '*.js')],
+  apis: [
+    path
+      .resolve(__dirname, '..', 'routes', '*.js')
+      .replaceAll(path.sep, '/'),
+  ],
 });
 
 module.exports = swaggerSpec;

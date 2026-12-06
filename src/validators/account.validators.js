@@ -1,26 +1,51 @@
 const { body } = require('express-validator');
 
-const accountProfile = [
-    body('email')
-        .trim()
-        .isEmail()
-        .withMessage('Enter a valid email address.')
-        .normalizeEmail(),
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+const phonePattern = /^[0-9+().\s-]+$/;
 
-    body('phone')
-        .trim()
-        .matches(/^\+?[\d\s()-]{7,20}$/)
-        .withMessage('Enter a valid phone number.'),
+const optionalText = (field, label, { min = 1, max = 100 } = {}) =>
+  body(field)
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage(`${label} cannot be empty.`)
+    .bail()
+    .isLength({ min, max })
+    .withMessage(`${label} must contain between ${min} and ${max} characters.`);
 
-    body('openingTime')
-        .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
-        .withMessage('Enter a valid opening time.'),
+const person = [
+  optionalText('firstName', 'First name', { min: 2, max: 60 }),
+  optionalText('lastName', 'Last name', { min: 2, max: 60 }),
+  optionalText('phone', 'Phone', { min: 7, max: 20 })
+    .matches(phonePattern)
+    .withMessage('Phone contains invalid characters.'),
+];
 
-    body('closingTime')
-        .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
-        .withMessage('Enter a valid closing time.'),
+const commerce = [
+  body('email')
+    .optional()
+    .trim()
+    .isEmail()
+    .withMessage('Email is invalid.')
+    .bail()
+    .normalizeEmail({
+      gmail_remove_dots: false,
+      gmail_remove_subaddress: false,
+    }),
+  optionalText('phone', 'Phone', { min: 7, max: 20 })
+    .matches(phonePattern)
+    .withMessage('Phone contains invalid characters.'),
+  body('openingTime')
+    .optional()
+    .matches(timePattern)
+    .withMessage('Opening time must use HH:mm format.'),
+  body('closingTime')
+    .optional()
+    .matches(timePattern)
+    .withMessage('Closing time must use HH:mm format.'),
 ];
 
 module.exports = {
-    accountProfile,
+  commerce,
+  person,
 };
