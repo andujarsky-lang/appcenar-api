@@ -162,8 +162,47 @@ const activateAccount = [
     .withMessage('Activation token is invalid.'),
 ];
 
+const login = [
+  requiredText('userNameOrEmail', 'User name or email', {
+    min: 3,
+    max: 254,
+  }),
+  body('password')
+    .notEmpty()
+    .withMessage('Password is required.')
+    .bail()
+    .custom(
+      (password) =>
+        Buffer.byteLength(password, 'utf8') <= 72 ||
+        Promise.reject(new Error('Password cannot exceed 72 bytes.')),
+    ),
+];
+
+const forgotPassword = [
+  requiredText('userNameOrEmail', 'User name or email', {
+    min: 3,
+    max: 254,
+  }),
+];
+
+const resetPassword = [
+  body('token')
+    .notEmpty()
+    .withMessage('Reset token is required.')
+    .bail()
+    .isLength({ min: 40, max: 100 })
+    .withMessage('Reset token is invalid.')
+    .bail()
+    .matches(/^[A-Za-z0-9_-]+$/)
+    .withMessage('Reset token is invalid.'),
+  ...passwordRules(),
+];
+
 module.exports = {
   activateAccount,
+  forgotPassword,
+  login,
   registerCommerce,
   registerUser,
+  resetPassword,
 };

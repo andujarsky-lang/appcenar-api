@@ -22,6 +22,20 @@ const registrationLimiter = rateLimit({
   },
 });
 
+const authenticationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: () => config.environment === 'test',
+  handler: (request, response) => {
+    response.status(429).json({
+      status: 429,
+      message: 'Too many authentication attempts. Please try again later.',
+    });
+  },
+});
+
 /**
  * @openapi
  * /api/auth/register-client:
@@ -154,6 +168,109 @@ router.post(
   validators.activateAccount,
   validate,
   controller.activateAccount,
+);
+
+
+
+/**
+ * @openapi
+ * /api/auth/login:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Authenticate a user
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - userNameOrEmail
+ *               - password
+ *             properties:
+ *               userNameOrEmail:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Authentication successful.
+ *       401:
+ *         description: Invalid credentials or inactive account.
+ */
+router.post(
+  '/login',
+  authenticationLimiter,
+  validators.login,
+  validate,
+  controller.login,
+);
+/**
+ * @openapi
+ * /api/auth/forgot-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Request a password reset email
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [userNameOrEmail]
+ *             properties:
+ *               userNameOrEmail:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Generic recovery response.
+ *       400:
+ *         description: Validation error.
+ *       429:
+ *         description: Too many attempts.
+ */
+router.post(
+  '/forgot-password',
+  authenticationLimiter,
+  validators.forgotPassword,
+  validate,
+  controller.forgotPassword,
+);
+
+/**
+ * @openapi
+ * /api/auth/reset-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Reset password using a recovery token
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, password, confirmPassword]
+ *             properties:
+ *               token:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *               confirmPassword:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Password updated.
+ *       400:
+ *         description: Invalid or expired token.
+ *       429:
+ *         description: Too many attempts.
+ */
+router.post(
+  '/reset-password',
+  authenticationLimiter,
+  validators.resetPassword,
+  validate,
+  controller.resetPassword,
 );
 
 module.exports = router;

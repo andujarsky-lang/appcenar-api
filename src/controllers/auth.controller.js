@@ -1,16 +1,27 @@
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const config = require('../config/environment');
 const { USER_ROLES } = require('../constants/domain');
 const { Commerce, Role, User } = require('../models');
-const { sendActivationEmail } = require('../services/email.service');
+const {
+  sendActivationEmail,
+  sendPasswordResetEmail,
+} = require('../services/email.service');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { createToken, hashToken } = require('../utils/tokens');
+const { signToken } = require('../utils/jwt');
 
 const activationExpiration = () =>
   new Date(
     Date.now() + config.security.activationTokenHours * 60 * 60 * 1000,
+  );
+
+  const resetPasswordExpiration = () =>
+  new Date(
+    Date.now() +
+      config.security.resetPasswordTokenHours * 60 * 60 * 1000,
   );
 
 const publicUser = (user, roleName) => ({
@@ -96,15 +107,18 @@ const registerUserWithRole = async (request, response, roleName) => {
     userName,
     password,
   } = request.body;
+
   const passwordHash = await bcrypt.hash(
     password,
     config.security.bcryptRounds,
   );
+
   const activation = createToken();
   let user;
 
   await mongoose.connection.transaction(async (session) => {
     const role = await getRole(roleName, session);
+
     [user] = await User.create(
       [
         {
@@ -161,10 +175,12 @@ const registerCommerce = asyncHandler(async (request, response) => {
     commerceTypeId,
     password,
   } = request.body;
+
   const passwordHash = await bcrypt.hash(
     password,
     config.security.bcryptRounds,
   );
+
   const activation = createToken();
   let user;
   let commerce;
@@ -228,6 +244,7 @@ const registerCommerce = asyncHandler(async (request, response) => {
 
 const activateAccount = asyncHandler(async (request, response) => {
   const activationTokenHash = hashToken(request.body.token);
+
   const candidate = await User.findOne({
     activationTokenHash,
     activationTokenExpiresAt: { $gt: new Date() },
@@ -268,9 +285,133 @@ const activateAccount = asyncHandler(async (request, response) => {
   });
 });
 
+const forgotPassword = asyncHandler(async (request, response) => {
+  const identifier = request.body.userNameOrEmail.trim().toLowerCase();
+
+  const user = await User.findOne({
+    $or: [
+      { userName: identifier },
+      { email: identifier },
+    ],
+    isActive: true,
+  });
+
+  if (user) {
+    const reset = createToken();
+
+    user.resetPasswordTokenHash = reset.tokenHash;
+    user.resetPasswordExpiresAt = resetPasswordExpiration();
+
+    await user.save();
+
+    try {
+      await sendPasswordResetEmail({
+        email: user.email,
+        displayName: user.firstName || user.userName,
+        token: reset.token,
+      });
+    } catch (error) {
+      user.resetPasswordTokenHash = null;
+      user.resetPasswordExpiresAt = null;
+
+      await user.save();
+
+      if (error.code === 'EMAIL_NOT_CONFIGURED') {
+        throw new ApiError(503, 'The email service is not configured.');
+      }
+
+      throw new ApiError(
+        502,
+        'The password reset email could not be sent. Please try again.',
+      );
+    }
+  }
+
+  response.json({
+    message:
+      'If the account exists, a password reset email has been sent.',
+  });
+});
+
+const resetPassword = asyncHandler(async (request, response) => {
+  const tokenHash = hashToken(request.body.token);
+
+  const user = await User.findOneAndUpdate(
+    {
+      resetPasswordTokenHash: tokenHash,
+      resetPasswordExpiresAt: { $gt: new Date() },
+      isActive: true,
+    },
+    {
+      $set: {
+        passwordHash: await bcrypt.hash(
+          request.body.password,
+          config.security.bcryptRounds,
+        ),
+        resetPasswordTokenHash: null,
+        resetPasswordExpiresAt: null,
+      },
+    },
+    {
+      returnDocument: 'after',
+      runValidators: true,
+    },
+  );
+
+  if (!user) {
+    throw new ApiError(400, 'The reset link is invalid or expired.');
+  }
+
+  response.json({
+    message: 'Password updated successfully.',
+  });
+});
+
+// Iniciar sesión
+const login = asyncHandler(async (request, response) => {
+  const identifier = request.body.userNameOrEmail.trim().toLowerCase();
+
+  const user = await User.findOne({
+    $or: [
+      { userName: identifier },
+      { email: identifier },
+    ],
+  })
+    .select('+passwordHash')
+    .populate('role', 'name');
+
+  if (
+    !user?.role ||
+    !(await bcrypt.compare(request.body.password, user.passwordHash))
+  ) {
+    throw new ApiError(401, 'Invalid credentials.');
+  }
+
+  if (!user.isActive) {
+    throw new ApiError(401, 'The account is inactive.');
+  }
+
+  const token = signToken(user._id);
+  const payload = jwt.decode(token);
+
+  response.json({
+    token,
+    expiresAt: new Date(payload.exp * 1000).toISOString(),
+    user: {
+      id: user._id.toString(),
+      userName: user.userName,
+      email: user.email,
+      role: user.role.name,
+    },
+  });
+});
+
 module.exports = {
   activateAccount,
+  forgotPassword,
+  login,
   registerClient,
   registerCommerce,
   registerDelivery,
+  resetPassword,
 };
