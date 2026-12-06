@@ -22,6 +22,7 @@ router.get('/health', (request, response) => {
     environment: config.environment,
   });
 });
+
 router.use('/auth', authRoutes);
 router.use('/account', accountRoutes);
 router.use('/addresses', addressRoutes);
