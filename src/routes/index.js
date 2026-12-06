@@ -14,6 +14,8 @@ const productRoutes = require('./product.routes');
 const orderRoutes = require('./order.routes');
 
 const router = express.Router();
+const accountRoutes = require('./account.routes');
+const deliveryRoutes = require('./delivery.routes');
 
 router.get('/health', (request, response) => {
   response.json({
@@ -33,5 +35,7 @@ router.use('/categories', categoryRoutes);
 router.use('/favorites', favoriteRoutes);
 router.use('/products', productRoutes);
 router.use('/orders', orderRoutes);
+router.use('/account', accountRoutes);
+router.use('/delivery', deliveryRoutes);
 
 module.exports = router;
