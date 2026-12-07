@@ -101,6 +101,16 @@ const seedDefaultAdmin = async ({ roles, seedConfig }) => {
   admin.isActive = true;
   admin.isAvailable = false;
 
+  // Keep the stored password in sync with DEFAULT_ADMIN_PASSWORD.
+  const current = await User.findById(admin._id).select('+passwordHash');
+
+  if (!(await bcrypt.compare(adminData.password, current.passwordHash))) {
+    admin.passwordHash = await bcrypt.hash(
+      adminData.password,
+      seedConfig.bcryptRounds,
+    );
+  }
+
   await admin.save();
 
   return admin;
