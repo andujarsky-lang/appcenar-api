@@ -15,8 +15,8 @@ const validatePassword = (name, value) => {
     throw new Error(`${name} still contains an example placeholder.`);
   }
 
-  if (value.length < 12) {
-    throw new Error(`${name} must contain at least 12 characters.`);
+  if (value.length < 8) {
+    throw new Error(`${name} must contain at least 8 characters.`);
   }
 
   return value;
