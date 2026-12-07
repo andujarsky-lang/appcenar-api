@@ -260,6 +260,3 @@ npm run seed:dev
 npm run demo:prepare
 npm run demo:check
 ```
-
-El recorrido completo de la demo está en el repositorio de la web
-(`docs/demo.md`).
