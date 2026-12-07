@@ -1,5 +1,5 @@
 const express = require('express');
-const { rateLimit } = require('express-rate-limit');
+const { ipKeyGenerator, rateLimit } = require('express-rate-limit');
 const config = require('../config/environment');
 const { uploader } = require('../config/upload');
 const controller = require('../controllers/auth.controller');
@@ -8,9 +8,24 @@ const validate = require('../middlewares/validate');
 const validators = require('../validators/auth.validators');
 
 const router = express.Router();
+
+// The web app calls the API from its own server, so every visitor shares
+// the web server's IP. Keying by IP + account keeps brute-force protection
+// per account without blocking all users after a few logins.
+const accountKey = (request) => {
+  const account = String(
+    request.body?.userNameOrEmail || request.body?.token || '',
+  )
+    .trim()
+    .toLowerCase()
+    .slice(0, 200);
+
+  return `${ipKeyGenerator(request.ip)}:${account}`;
+};
+
 const registrationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 50,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   skip: () => config.environment === 'test',
@@ -24,6 +39,7 @@ const registrationLimiter = rateLimit({
 const authenticationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
+  keyGenerator: accountKey,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   skip: () => config.environment === 'test',
@@ -191,6 +207,8 @@ router.post(
  *         description: Account activated.
  *       400:
  *         description: Activation link is invalid or expired.
+ *       404:
+ *         description: Activation token was not found.
  */
 router.post(
   '/confirm-email',

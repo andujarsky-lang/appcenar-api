@@ -5,7 +5,7 @@ const multer = require('multer');
 const config = require('./environment');
 const ApiError = require('../utils/ApiError');
 
-const uploadRoot = path.resolve(__dirname, '..', '..', 'uploads');
+const uploadRoot = config.uploads.directory;
 const supportedFolders = new Set([
   'users',
   'commerces',

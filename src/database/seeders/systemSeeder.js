@@ -79,6 +79,7 @@ const seedDefaultAdmin = async ({ roles, seedConfig }) => {
       email: adminData.email,
       passwordHash,
       phone: adminData.phone,
+      identityCard: adminData.identityCard,
       role: roles[USER_ROLES.ADMIN]._id,
       isActive: true,
       isAvailable: false,
@@ -93,6 +94,9 @@ const seedDefaultAdmin = async ({ roles, seedConfig }) => {
   admin.userName = adminData.userName;
   admin.email = adminData.email;
   admin.phone = adminData.phone;
+  if (adminData.identityCard) {
+    admin.identityCard = adminData.identityCard;
+  }
   admin.role = roles[USER_ROLES.ADMIN]._id;
   admin.isActive = true;
   admin.isAvailable = false;

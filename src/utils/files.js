@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const config = require('../config/environment');
 
-const uploadRoot = path.resolve(__dirname, '..', '..', 'uploads');
+const uploadRoot = config.uploads.directory;
 
 const removeFile = (file) => {
   if (!file?.path) {
@@ -53,7 +54,12 @@ const removeStoredFiles = async (storedPaths) => {
   );
 };
 
+// Public path stored in MongoDB for a file saved by Multer.
+const storedPathFor = (folder, file) =>
+  file ? `/uploads/${folder}/${file.filename}` : null;
+
 module.exports = {
+  storedPathFor,
   removeFile,
   removeStoredFiles,
 };

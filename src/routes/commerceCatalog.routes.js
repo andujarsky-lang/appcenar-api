@@ -76,6 +76,11 @@ const commerceListQuery = [
  */
 router.get('/commerce-types', listQuery, validate, controller.getCommerceTypes);
 router.get('/', commerceListQuery, validate, controller.getCommercesByType);
-router.get('/:commerceId/catalog', controller.getCommerceCatalog);
+router.get(
+  '/:commerceId/catalog',
+  common.mongoIdParam('commerceId', 'Commerce'),
+  validate,
+  controller.getCommerceCatalog,
+);
 
 module.exports = router;
