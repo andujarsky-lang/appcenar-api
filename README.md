@@ -142,8 +142,6 @@ Estados del pedido: `Pending`, `InProgress` y `Completed`.
 | development | `http://localhost:3000/api` | `http://localhost:3000/api-docs` | `appcenar_development` |
 | qa | `http://localhost:3001/api` | `http://localhost:3001/api-docs` | `appcenar_qa` |
 
-La guía de la base de datos está en [`docs/database.md`](docs/database.md).
-
 ## Variables de entorno
 
 | Variable | Descripción |
