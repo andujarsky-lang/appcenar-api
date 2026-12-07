@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { USER_ROLES } = require('../constants/domain');
+const { ORDER_STATUSES, USER_ROLES } = require('../constants/domain');
 const {
   Category,
   Commerce,
@@ -11,8 +11,86 @@ const {
   User,
 } = require('../models');
 const ApiError = require('../utils/ApiError');
-const { removeStoredFiles } = require('../utils/files');
+const { removeStoredFiles, storedPathFor } = require('../utils/files');
+const { findPage, searchRegex } = require('../utils/pagination');
 
+const notFound = () => new ApiError(404, 'Commerce type was not found.');
+
+/** Admins see every type (optionally filtered); clients only active ones. */
+const listCommerceTypes = (query, { onlyActive }) => {
+  const filter = {};
+  const search = searchRegex(query.search);
+
+  if (onlyActive) {
+    filter.isActive = true;
+  } else if (query.isActive !== undefined) {
+    filter.isActive = query.isActive === 'true';
+  }
+
+  if (search) {
+    filter.$or = [{ name: search }, { description: search }];
+  }
+
+  return findPage(CommerceType, {
+    filter,
+    query,
+    sortableFields: ['name', 'isActive', 'createdAt', 'updatedAt'],
+    defaultSort: { field: 'name', direction: 'asc' },
+  });
+};
+
+const getCommerceType = async (id, { onlyActive }) => {
+  const commerceType = await CommerceType.findOne({
+    _id: id,
+    ...(onlyActive ? { isActive: true } : {}),
+  }).lean();
+
+  if (!commerceType) {
+    throw notFound();
+  }
+
+  return commerceType;
+};
+
+const createCommerceType = (data, iconFile) =>
+  CommerceType.create({
+    name: data.name,
+    description: data.description,
+    icon: storedPathFor('commerce-types', iconFile),
+  });
+
+/** The icon is optional when editing; the old file is removed if replaced. */
+const updateCommerceType = async (id, data, iconFile) => {
+  const commerceType = await CommerceType.findById(id);
+
+  if (!commerceType) {
+    throw notFound();
+  }
+
+  const previousIcon = commerceType.icon;
+  commerceType.name = data.name;
+
+  if (data.description !== undefined) {
+    commerceType.description = data.description;
+  }
+
+  if (iconFile) {
+    commerceType.icon = storedPathFor('commerce-types', iconFile);
+  }
+
+  await commerceType.save();
+
+  if (iconFile) {
+    await removeStoredFiles([previousIcon]);
+  }
+
+  return commerceType;
+};
+
+/**
+ * Hard delete in cascade: the type, its commerces, their users, categories,
+ * products, orders and favorites.
+ */
 const deleteCommerceTypeCascade = async (commerceTypeId) => {
   const storedPaths = new Set();
 
@@ -22,7 +100,7 @@ const deleteCommerceTypeCascade = async (commerceTypeId) => {
       .lean();
 
     if (!commerceType) {
-      throw new ApiError(404, 'Commerce type was not found.');
+      throw notFound();
     }
 
     storedPaths.add(commerceType.icon);
@@ -60,7 +138,7 @@ const deleteCommerceTypeCascade = async (commerceTypeId) => {
         .session(session)
         .lean();
       const orders = await Order.find({ commerce: { $in: commerceIds } })
-        .select('items.image')
+        .select('items.image status delivery')
         .session(session)
         .lean();
 
@@ -68,6 +146,22 @@ const deleteCommerceTypeCascade = async (commerceTypeId) => {
       orders.forEach((order) => {
         order.items.forEach((item) => storedPaths.add(item.image));
       });
+
+      // Deliveries holding an InProgress order of these commerces must be
+      // released, otherwise they would stay occupied forever.
+      const busyDeliveryIds = orders
+        .filter(
+          (order) =>
+            order.status === ORDER_STATUSES.IN_PROGRESS && order.delivery,
+        )
+        .map((order) => order.delivery);
+
+      if (busyDeliveryIds.length > 0) {
+        await User.updateMany(
+          { _id: { $in: busyDeliveryIds } },
+          { $set: { isAvailable: true } },
+        ).session(session);
+      }
 
       await Favorite.deleteMany({ commerce: { $in: commerceIds } }).session(
         session,
@@ -105,5 +199,9 @@ const deleteCommerceTypeCascade = async (commerceTypeId) => {
 };
 
 module.exports = {
+  createCommerceType,
   deleteCommerceTypeCascade,
+  getCommerceType,
+  listCommerceTypes,
+  updateCommerceType,
 };

@@ -1,4 +1,4 @@
-const { query } = require('express-validator');
+const { param, query } = require('express-validator');
 
 const pagination = [
   query('page')
@@ -20,6 +20,11 @@ const pagination = [
     .withMessage('Sort direction must be asc or desc.'),
 ];
 
+// Validates that a route parameter is a MongoDB ObjectId.
+const mongoIdParam = (name, label) =>
+  param(name).isMongoId().withMessage(`${label} id is invalid.`);
+
 module.exports = {
+  mongoIdParam,
   pagination,
 };

@@ -80,9 +80,19 @@ try {
   );
 }
 
+// Railway (and most PaaS) put the app behind one reverse proxy.
+const trustProxy = integer(
+  'TRUST_PROXY',
+  process.env.RAILWAY_ENVIRONMENT_NAME || process.env.RAILWAY_ENVIRONMENT
+    ? 1
+    : 0,
+  { min: 0, max: 5 },
+);
+
 const config = Object.freeze({
   environment,
   port,
+  trustProxy,
   apiBaseUrl,
   webBaseUrl,
   corsOrigins: Object.freeze(corsOrigins),
@@ -106,6 +116,8 @@ const config = Object.freeze({
     }),
   }),
   smtp: Object.freeze({
+    provider: optional('MAIL_PROVIDER', 'smtp').toLowerCase(),
+    brevoApiKey: optional('BREVO_API_KEY'),
     host: optional('SMTP_HOST'),
     port: integer('SMTP_PORT', 587, { min: 1, max: 65535 }),
     secure: boolean('SMTP_SECURE', false),
@@ -114,6 +126,10 @@ const config = Object.freeze({
     from: optional('MAIL_FROM'),
   }),
   uploads: Object.freeze({
+    // Railway: point UPLOAD_DIR to a mounted volume so images survive deploys.
+    directory: path.resolve(
+      optional('UPLOAD_DIR', path.resolve(__dirname, '..', '..', 'uploads')),
+    ),
     maxImageSizeMb: integer('MAX_IMAGE_SIZE_MB', 2, { min: 1, max: 10 }),
   }),
 });

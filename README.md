@@ -6,7 +6,8 @@ REST API for AppCenar, built with Express, Mongoose, and MongoDB Atlas.
 
 - Node.js 20 or newer.
 - Access to the AppCenar MongoDB Atlas project.
-- SMTP credentials for account activation emails.
+- A Brevo account (API key and verified sender) for activation and password
+  reset emails.
 
 ## Local setup
 
@@ -47,6 +48,30 @@ Health:      http://localhost:3000/api/health
 Swagger UI:  http://localhost:3000/api-docs
 OpenAPI JSON http://localhost:3000/api-docs.json
 ```
+
+## Architecture
+
+MVC with a service layer; controllers contain no business logic:
+
+| Folder | Responsibility |
+| --- | --- |
+| `src/routes/` | Endpoints, authentication, roles, validation and Swagger docs. |
+| `src/validators/` | express-validator rules. |
+| `src/controllers/` | Read the request, call a service and send the response. |
+| `src/services/` | Business rules and database access. |
+| `src/mappers/` | Shape documents into the JSON responses. |
+| `src/models/` | Mongoose models. |
+
+## Email
+
+Emails are sent with Nodemailer. Railway blocks outbound SMTP, so the default
+transport (`MAIL_PROVIDER=brevo-api`) delivers through Brevo's HTTPS API.
+`MAIL_PROVIDER=smtp` uses the `SMTP_*` variables instead.
+
+## Deployment
+
+See [`docs/deployment.md`](docs/deployment.md) for the Railway and MongoDB
+Atlas deployment guide.
 
 ## Main modules
 

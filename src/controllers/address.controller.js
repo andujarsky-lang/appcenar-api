@@ -1,92 +1,43 @@
-const { Address } = require('../models');
-const ApiError = require('../utils/ApiError');
+const { toAddress } = require('../mappers/address.mapper');
+const addressService = require('../services/address.service');
 const asyncHandler = require('../utils/asyncHandler');
-const { paginationFrom, paginationMetadata, sortFrom } = require('../utils/pagination');
-
-const publicAddress = (address) => ({
-  id: address._id.toString(),
-  label: address.label,
-  street: address.street,
-  sector: address.sector,
-  city: address.city,
-  reference: address.reference,
-  createdAt: address.createdAt,
-  updatedAt: address.updatedAt,
-});
+const { pageResponse } = require('../utils/pagination');
 
 const getAddresses = asyncHandler(async (request, response) => {
-  const { page, pageSize } = paginationFrom(request.query);
-  const [addresses, totalItems] = await Promise.all([
-    Address.find({ client: request.user._id })
-      .sort(sortFrom(request.query, ['createdAt', 'label', 'city'], { field: 'createdAt', direction: 'desc' }))
-      .skip((page - 1) * pageSize)
-      .limit(pageSize)
-      .lean(),
-    Address.countDocuments({ client: request.user._id }),
-  ]);
-
-  response.json({
-    data: addresses.map(publicAddress),
-    pagination: paginationMetadata({ page, pageSize, totalItems }),
-  });
+  const page = await addressService.listAddresses(
+    request.user._id,
+    request.query,
+  );
+  response.json(pageResponse(page.items.map(toAddress), page));
 });
 
 const getAddress = asyncHandler(async (request, response) => {
-  const address = await Address.findOne({
-    _id: request.params.id,
-    client: request.user._id,
-  }).lean();
-
-  if (!address) {
-    throw new ApiError(404, 'Address was not found.');
-  }
-
-  response.json({ data: publicAddress(address) });
+  const address = await addressService.getAddress(
+    request.user._id,
+    request.params.id,
+  );
+  response.json({ data: toAddress(address) });
 });
 
 const createAddress = asyncHandler(async (request, response) => {
-  const address = await Address.create({
-    client: request.user._id,
-    label: request.body.label,
-    street: request.body.street,
-    sector: request.body.sector,
-    city: request.body.city,
-    reference: request.body.reference,
-  });
-
-  response.status(201).json({ data: publicAddress(address) });
+  const address = await addressService.createAddress(
+    request.user._id,
+    request.body,
+  );
+  response.status(201).json({ data: toAddress(address) });
 });
 
 const updateAddress = asyncHandler(async (request, response) => {
-  const address = await Address.findOne({
-    _id: request.params.id,
-    client: request.user._id,
-  });
-
-  if (!address) {
-    throw new ApiError(404, 'Address was not found.');
-  }
-
-  address.label = request.body.label;
-  address.street = request.body.street;
-  address.sector = request.body.sector;
-  address.city = request.body.city;
-  address.reference = request.body.reference;
-  await address.save();
-
-  response.json({ data: publicAddress(address) });
+  const address = await addressService.updateAddress(
+    request.user._id,
+    request.params.id,
+    request.body,
+  );
+  response.json({ data: toAddress(address) });
 });
 
 const deleteAddress = asyncHandler(async (request, response) => {
-  const address = await Address.findOneAndDelete({
-    _id: request.params.id,
-    client: request.user._id,
-  });
-
-  if (!address) {
-    throw new ApiError(404, 'Address was not found.');
-  }
-
+  await addressService.deleteAddress(request.user._id, request.params.id);
   response.status(204).end();
 });
 

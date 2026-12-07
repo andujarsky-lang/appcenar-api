@@ -16,6 +16,7 @@ const ApiError = require('./utils/ApiError');
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', config.trustProxy);
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },

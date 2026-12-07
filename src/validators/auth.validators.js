@@ -2,6 +2,7 @@ const { body } = require('express-validator');
 const mongoose = require('mongoose');
 const { USER_ROLES } = require('../constants/domain');
 const { CommerceType, User } = require('../models');
+const { conflict } = require('../middlewares/validate');
 
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 const userNamePattern = /^[a-z0-9._-]+$/;
@@ -33,7 +34,8 @@ const emailRules = () =>
       if (await User.exists({ email })) {
         throw new Error('Email is already registered.');
       }
-    });
+    })
+    .withMessage(conflict('Email is already registered.'));
 
 const userNameRules = () =>
   body('userName')
@@ -54,7 +56,8 @@ const userNameRules = () =>
       if (await User.exists({ userName })) {
         throw new Error('User name is already in use.');
       }
-    });
+    })
+    .withMessage(conflict('User name is already in use.'));
 
 const phoneRules = () =>
   requiredText('phone', 'Phone', { min: 7, max: 20 })

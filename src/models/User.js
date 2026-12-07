@@ -36,6 +36,12 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: null,
     },
+    // Cédula; required for administrators created from the web app.
+    identityCard: {
+      type: String,
+      trim: true,
+      default: null,
+    },
     profileImage: {
       type: String,
       default: null,

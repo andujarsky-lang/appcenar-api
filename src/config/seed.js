@@ -37,6 +37,7 @@ const getSeedConfig = ({ withDemo = false } = {}) => {
       userName: required('DEFAULT_ADMIN_USERNAME').toLowerCase(),
       email: required('DEFAULT_ADMIN_EMAIL').toLowerCase(),
       phone: required('DEFAULT_ADMIN_PHONE'),
+      identityCard: process.env.DEFAULT_ADMIN_IDENTITY_CARD?.trim() || null,
       password: validatePassword(
         'DEFAULT_ADMIN_PASSWORD',
         required('DEFAULT_ADMIN_PASSWORD'),
