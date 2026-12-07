@@ -243,8 +243,15 @@ por Brevo.
 
 ## Despliegue
 
-La guía para publicar la base de datos (Atlas), la API y la web en Railway está
-en [`docs/deployment.md`](docs/deployment.md).
+El proyecto está preparado para publicarse en **Railway** junto a la web, con
+la base de datos en **MongoDB Atlas**:
+
+- Railway asigna el puerto (`PORT`) y la API confía automáticamente en su proxy.
+- Las variables se configuran en Railway igual que en
+  [Variables de entorno](#variables-de-entorno); ningún secreto está en el
+  repositorio.
+- Las imágenes se guardan en un volumen indicado con `UPLOAD_DIR`.
+- Los correos salen por la API HTTPS de Brevo, porque Railway bloquea SMTP.
 
 ## Demo
 
