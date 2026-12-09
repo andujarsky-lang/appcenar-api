@@ -1,9 +1,9 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
 const config = require('../config/environment');
 const { USER_ROLES } = require('../constants/domain');
 const { Commerce, User } = require('../models');
+const { runInTransaction } = require('../database/transaction');
 const ApiError = require('../utils/ApiError');
 const { storedPathFor } = require('../utils/files');
 const { signToken } = require('../utils/jwt');
@@ -62,7 +62,7 @@ const registerPerson = async (roleName, data, profileImageFile) => {
   const activation = createToken();
   let user;
 
-  await mongoose.connection.transaction(async (session) => {
+  await runInTransaction(async (session) => {
     const role = await findRoleByName(roleName, session);
     [user] = await User.create(
       [
@@ -105,7 +105,7 @@ const registerCommerce = async (data, logoFile) => {
   let user;
   let commerce;
 
-  await mongoose.connection.transaction(async (session) => {
+  await runInTransaction(async (session) => {
     const role = await findRoleByName(USER_ROLES.COMMERCE, session);
 
     [user] = await User.create(
@@ -149,7 +149,7 @@ const registerCommerce = async (data, logoFile) => {
     displayName: commerce.name,
     token: activation.token,
     rollback: () =>
-      mongoose.connection.transaction(async (session) => {
+      runInTransaction(async (session) => {
         await Commerce.deleteOne({ _id: commerce._id }).session(session);
         await User.deleteOne({ _id: user._id }).session(session);
       }),

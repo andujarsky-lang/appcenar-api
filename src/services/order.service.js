@@ -1,6 +1,6 @@
-const mongoose = require('mongoose');
 const { ORDER_STATUSES, USER_ROLES } = require('../constants/domain');
 const { Address, Commerce, Order, Product, User } = require('../models');
+const { runInTransaction } = require('../database/transaction');
 const ApiError = require('../utils/ApiError');
 const { findPage } = require('../utils/pagination');
 const { findCommerceForUser } = require('./commerceOwnership.service');
@@ -216,55 +216,45 @@ const takeAvailableDelivery = async (session) => {
   );
 };
 
-const assignInTransaction = async (userId, orderId) => {
-  const session = await mongoose.startSession();
-  let assignedOrder;
+const assignInTransaction = (userId, orderId) =>
+  runInTransaction(async (session) => {
+    const commerce = await Commerce.findOne({ user: userId }).session(
+      session,
+    );
 
-  try {
-    await session.withTransaction(async () => {
-      const commerce = await Commerce.findOne({ user: userId }).session(
-        session,
+    if (!commerce) {
+      throw new ApiError(
+        404,
+        'The authenticated commerce profile was not found.',
       );
+    }
 
-      if (!commerce) {
-        throw new ApiError(
-          404,
-          'The authenticated commerce profile was not found.',
-        );
-      }
+    // Only the commerce that owns the order can assign it.
+    const order = await Order.findOne({
+      _id: orderId,
+      commerce: commerce._id,
+    }).session(session);
 
-      // Only the commerce that owns the order can assign it.
-      const order = await Order.findOne({
-        _id: orderId,
-        commerce: commerce._id,
-      }).session(session);
+    if (!order) {
+      throw new ApiError(404, 'Order was not found.');
+    }
 
-      if (!order) {
-        throw new ApiError(404, 'Order was not found.');
-      }
+    if (order.status !== ORDER_STATUSES.PENDING) {
+      throw new ApiError(400, 'Only pending orders can be assigned.');
+    }
 
-      if (order.status !== ORDER_STATUSES.PENDING) {
-        throw new ApiError(400, 'Only pending orders can be assigned.');
-      }
+    const delivery = await takeAvailableDelivery(session);
 
-      const delivery = await takeAvailableDelivery(session);
+    if (!delivery) {
+      throw noDeliveryAvailable();
+    }
 
-      if (!delivery) {
-        throw noDeliveryAvailable();
-      }
-
-      order.delivery = delivery._id;
-      order.status = ORDER_STATUSES.IN_PROGRESS;
-      order.assignedAt = new Date();
-      await order.save({ session });
-      assignedOrder = order;
-    });
-  } finally {
-    await session.endSession();
-  }
-
-  return assignedOrder;
-};
+    order.delivery = delivery._id;
+    order.status = ORDER_STATUSES.IN_PROGRESS;
+    order.assignedAt = new Date();
+    await order.save({ session });
+    return order;
+  });
 
 /**
  * Assigns the first available delivery: the order becomes InProgress and the
@@ -305,38 +295,31 @@ const getDeliveryOrder = async (deliveryId, orderId) => {
 
 /** Completes an InProgress order and frees the delivery. */
 const completeOrder = async (deliveryId, orderId) => {
-  const session = await mongoose.startSession();
-  let completedOrder;
+  const completedOrder = await runInTransaction(async (session) => {
+    // Only the assigned delivery can complete the order.
+    const order = await Order.findOne({
+      _id: orderId,
+      delivery: deliveryId,
+    }).session(session);
 
-  try {
-    await session.withTransaction(async () => {
-      // Only the assigned delivery can complete the order.
-      const order = await Order.findOne({
-        _id: orderId,
-        delivery: deliveryId,
-      }).session(session);
+    if (!order) {
+      throw new ApiError(404, 'Order was not found.');
+    }
 
-      if (!order) {
-        throw new ApiError(404, 'Order was not found.');
-      }
+    if (order.status !== ORDER_STATUSES.IN_PROGRESS) {
+      throw new ApiError(400, 'Only in-progress orders can be completed.');
+    }
 
-      if (order.status !== ORDER_STATUSES.IN_PROGRESS) {
-        throw new ApiError(400, 'Only in-progress orders can be completed.');
-      }
-
-      order.status = ORDER_STATUSES.COMPLETED;
-      order.completedAt = new Date();
-      await order.save({ session });
-      await User.updateOne(
-        { _id: deliveryId },
-        { $set: { isAvailable: true } },
-        { session },
-      );
-      completedOrder = order;
-    });
-  } finally {
-    await session.endSession();
-  }
+    order.status = ORDER_STATUSES.COMPLETED;
+    order.completedAt = new Date();
+    await order.save({ session });
+    await User.updateOne(
+      { _id: deliveryId },
+      { $set: { isAvailable: true } },
+      { session },
+    );
+    return order;
+  });
 
   return completedOrder.populate([COMMERCE, CLIENT]);
 };
