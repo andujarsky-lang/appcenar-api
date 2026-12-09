@@ -9,14 +9,6 @@ const common = require('../validators/common.validators');
 const router = express.Router();
 router.use(authenticate, authorize(USER_ROLES.CLIENT));
 
-const listQuery = [
-  ...common.pagination,
-  query('commerceTypeId').optional().isMongoId().withMessage('Commerce type id is invalid.'),
-  query('search').optional().trim().isLength({ max: 100 }),
-  query('sortBy').optional().isIn(['name', 'createdAt']),
-  query('sortDirection').optional().isIn(['asc', 'desc']),
-];
-
 const commerceListQuery = [
   ...common.pagination,
   query('commerceTypeId')
@@ -32,15 +24,6 @@ const commerceListQuery = [
 
 /**
  * @openapi
- * /api/commerce-types:
- *   get:
- *     tags: [Commerce Catalog]
- *     summary: List active commerce types for clients
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Paginated active commerce types.
  * /api/commerce:
  *   get:
  *     tags: [Commerce Catalog]
@@ -74,7 +57,6 @@ const commerceListQuery = [
  *       404:
  *         description: Commerce was not found.
  */
-router.get('/commerce-types', listQuery, validate, controller.getCommerceTypes);
 router.get('/', commerceListQuery, validate, controller.getCommercesByType);
 router.get(
   '/:commerceId/catalog',
