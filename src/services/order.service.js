@@ -54,7 +54,6 @@ const listOrders = (filter, query, populate) =>
     filter: { ...filter, ...(query.status ? { status: query.status } : {}) },
     query,
     sortableFields: ['createdAt', 'status', 'total'],
-    // Most recent orders first.
     defaultSort: { field: 'createdAt', direction: 'desc' },
     populate,
     lean: false,
