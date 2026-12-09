@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const { ORDER_STATUSES, USER_ROLES } = require('../constants/domain');
 const {
   Category,
@@ -10,6 +9,7 @@ const {
   Role,
   User,
 } = require('../models');
+const { runInTransaction } = require('../database/transaction');
 const ApiError = require('../utils/ApiError');
 const { removeStoredFiles, storedPathFor } = require('../utils/files');
 const { findPage, searchRegex } = require('../utils/pagination');
@@ -94,7 +94,7 @@ const updateCommerceType = async (id, data, iconFile) => {
 const deleteCommerceTypeCascade = async (commerceTypeId) => {
   const storedPaths = new Set();
 
-  const deleted = await mongoose.connection.transaction(async (session) => {
+  const deleted = await runInTransaction(async (session) => {
     const commerceType = await CommerceType.findById(commerceTypeId)
       .session(session)
       .lean();

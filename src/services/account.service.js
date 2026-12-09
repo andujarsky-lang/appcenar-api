@@ -1,6 +1,6 @@
-const mongoose = require('mongoose');
 const { USER_ROLES } = require('../constants/domain');
 const { Commerce, User } = require('../models');
+const { runInTransaction } = require('../database/transaction');
 const ApiError = require('../utils/ApiError');
 const { removeStoredFiles, storedPathFor } = require('../utils/files');
 
@@ -71,7 +71,7 @@ const updateCommerce = async (user, data, logoFile) => {
 
   const previousLogo = commerce.logo;
 
-  await mongoose.connection.transaction(async (session) => {
+  await runInTransaction(async (session) => {
     if (data.email !== undefined) {
       user.email = data.email;
     }
